@@ -59,12 +59,12 @@ export const PhotoUploader: React.FC = () => {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
+    <div className="pb-4 border-b border-slate-100 space-y-3.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div className="flex items-center gap-3.5 min-w-0">
           {/* Portrait Thumbnail Preview */}
           <div
-            className="relative w-14 h-14 sm:w-16 sm:h-16 bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-slate-400"
+            className="relative w-14 h-14 bg-slate-50 border border-slate-200/90 overflow-hidden shrink-0 flex items-center justify-center text-slate-400"
             style={{
               borderRadius:
                 photoSettings.shape === 'circle'
@@ -87,17 +87,17 @@ export const PhotoUploader: React.FC = () => {
                 }}
               />
             ) : (
-              <Camera className="w-6 h-6 text-slate-400" />
+              <Camera className="w-5 h-5 text-slate-400" />
             )}
           </div>
 
-          <div className="space-y-1 min-w-0">
+          <div className="space-y-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="text-sm font-semibold text-slate-900">Profile Portrait</span>
-              <span className="text-xs text-slate-500">· JPG, PNG, WebP</span>
+              <span className="text-xs font-semibold text-slate-900">Profile Portrait</span>
+              <span className="text-[11px] text-slate-400">· JPG, PNG, WebP</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Automatically resized and compressed for fast local storage and crisp PDF output.
+              Automatically sized for crisp PDF output and local browser storage.
             </p>
           </div>
         </div>
@@ -117,7 +117,7 @@ export const PhotoUploader: React.FC = () => {
             type="button"
             disabled={isProcessing}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isProcessing ? 'Processing...' : personal.photo ? 'Change Photo' : 'Upload Photo'}
           </button>
@@ -131,34 +131,34 @@ export const PhotoUploader: React.FC = () => {
       )}
 
       {/* Photo Controls Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {/* Show / Hide Toggle */}
           <button
             type="button"
             onClick={() => updatePhotoSettings({ visible: !photoSettings.visible })}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               photoSettings.visible
-                ? 'bg-white text-slate-800 border border-slate-200'
-                : 'bg-slate-200/70 text-slate-600'
+                ? 'bg-slate-100 text-slate-800'
+                : 'bg-slate-100/60 text-slate-500'
             }`}
             aria-pressed={photoSettings.visible}
           >
             {photoSettings.visible ? (
               <>
-                <Eye className="w-3.5 h-3.5 text-indigo-600" />
+                <Eye className="w-3.5 h-3.5 text-slate-700" />
                 <span>Photo Visible</span>
               </>
             ) : (
               <>
-                <EyeOff className="w-3.5 h-3.5 text-slate-500" />
+                <EyeOff className="w-3.5 h-3.5 text-slate-400" />
                 <span>Photo Hidden</span>
               </>
             )}
           </button>
 
           {/* Shape Selector */}
-          <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-lg">
+          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg">
             {(['circle', 'rounded', 'square'] as const).map((shapeOption) => (
               <button
                 key={shapeOption}
@@ -166,7 +166,7 @@ export const PhotoUploader: React.FC = () => {
                 onClick={() => updatePhotoSettings({ shape: shapeOption })}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   photoSettings.shape === shapeOption
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-slate-950 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -179,14 +179,14 @@ export const PhotoUploader: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowPositionControls((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 showPositionControls
-                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Crop & Position</span>
+              <span>Crop &amp; Position</span>
             </button>
           )}
         </div>
@@ -195,24 +195,24 @@ export const PhotoUploader: React.FC = () => {
           <button
             type="button"
             onClick={removePhoto}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Remove Photo</span>
+            <span>Remove</span>
           </button>
         )}
       </div>
 
       {/* Expandable Zoom & Pan Controls */}
       {personal.photo && showPositionControls && (
-        <div className="pt-2 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-lg border border-slate-200/60">
+        <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="space-y-1 text-xs">
             <span className="flex items-center justify-between font-medium text-slate-700">
               <span className="inline-flex items-center gap-1">
                 <ZoomIn className="w-3.5 h-3.5 text-slate-400" />
                 Zoom
               </span>
-              <span className="tabular-nums text-slate-500">
+              <span className="font-mono tabular-nums text-slate-500">
                 {Math.round((photoSettings.zoom || 1) * 100)}%
               </span>
             </span>
@@ -223,7 +223,7 @@ export const PhotoUploader: React.FC = () => {
               step="0.05"
               value={photoSettings.zoom || 1}
               onChange={(e) => updatePhotoSettings({ zoom: parseFloat(e.target.value) })}
-              className="w-full accent-indigo-600 cursor-pointer"
+              className="w-full accent-slate-900 cursor-pointer"
             />
           </label>
 
@@ -233,7 +233,7 @@ export const PhotoUploader: React.FC = () => {
                 <MoveHorizontal className="w-3.5 h-3.5 text-slate-400" />
                 Horizontal
               </span>
-              <span className="tabular-nums text-slate-500">{photoSettings.offsetX || 0}%</span>
+              <span className="font-mono tabular-nums text-slate-500">{photoSettings.offsetX || 0}%</span>
             </span>
             <input
               type="range"
@@ -242,7 +242,7 @@ export const PhotoUploader: React.FC = () => {
               step="1"
               value={photoSettings.offsetX || 0}
               onChange={(e) => updatePhotoSettings({ offsetX: parseInt(e.target.value, 10) })}
-              className="w-full accent-indigo-600 cursor-pointer"
+              className="w-full accent-slate-900 cursor-pointer"
             />
           </label>
 
@@ -252,7 +252,7 @@ export const PhotoUploader: React.FC = () => {
                 <MoveVertical className="w-3.5 h-3.5 text-slate-400" />
                 Vertical
               </span>
-              <span className="tabular-nums text-slate-500">{photoSettings.offsetY || 0}%</span>
+              <span className="font-mono tabular-nums text-slate-500">{photoSettings.offsetY || 0}%</span>
             </span>
             <input
               type="range"
@@ -261,7 +261,7 @@ export const PhotoUploader: React.FC = () => {
               step="1"
               value={photoSettings.offsetY || 0}
               onChange={(e) => updatePhotoSettings({ offsetY: parseInt(e.target.value, 10) })}
-              className="w-full accent-indigo-600 cursor-pointer"
+              className="w-full accent-slate-900 cursor-pointer"
             />
           </label>
         </div>

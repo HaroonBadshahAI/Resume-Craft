@@ -29,7 +29,7 @@ export const ResumeDateInput: React.FC<ResumeDateInputProps> = ({
 
   const borderClass = hasWarning
     ? 'border-amber-400 bg-amber-50/30 focus:ring-amber-500/20 focus:border-amber-600'
-    : 'border-slate-200 bg-white focus:ring-indigo-600/20 focus:border-indigo-600';
+    : 'border-slate-200/90 bg-slate-50/75 hover:bg-slate-50 focus:bg-white focus:ring-slate-900/10 focus:border-slate-900 transition-colors';
 
   if (isYearOnly && !disabled) {
     return (

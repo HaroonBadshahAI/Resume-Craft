@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   TEMPLATE_DEFINITIONS,
   TemplateId,
@@ -489,6 +489,17 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
   const [activeFilter, setActiveFilter] = useState<GalleryFilter>('all');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSelect = (id: TemplateId, name: string) => {
@@ -540,38 +551,42 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="template-gallery-title"
+      onClick={onClose}
     >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-6xl w-full overflow-hidden my-6 flex flex-col max-h-[90vh]">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl max-w-6xl w-full overflow-hidden my-6 flex flex-col max-h-[90vh]"
+      >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 border-b border-slate-200/90 flex items-center justify-between gap-4 shrink-0">
           <div>
             <h2
               id="template-gallery-title"
-              className="text-lg font-bold text-slate-900"
+              className="text-lg font-bold text-slate-950 tracking-tight"
             >
-              Choose Resume Template & Ready-to-Use Starters
+              Resume Templates &amp; Industry Starters
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Switch between 10 Professional, Modern, and Creative layouts anytime — or load a complete Ready-to-Use industry resume in one click.
+              Switch between 10 Professional, Modern, and Creative layouts anytime — or load a role-tailored starter resume.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Template Gallery"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-400 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Filter Bar + Live Accent Color Picker */}
-        <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="px-6 py-3 bg-slate-50/80 border-b border-slate-200/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="inline-flex items-center gap-1 bg-slate-200/60 p-1 rounded-lg overflow-x-auto max-w-full">
             {filterButtons.map((tab) => {
               const isActive = activeFilter === tab.id;
               const isStarterTab = tab.id === 'starters';
@@ -581,27 +596,19 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   type="button"
                   data-testid={`gallery-filter-${tab.id}`}
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : isStarterTab
-                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
-                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                      ? 'bg-white text-slate-950 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >
                   {isStarterTab ? (
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                   ) : (
-                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <LayoutGrid className="w-3.5 h-3.5 text-slate-500" />
                   )}
                   <span>{tab.label}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
+                  <span className="text-[11px] font-mono tabular-nums text-slate-400">
                     {tab.count}
                   </span>
                 </button>
@@ -616,7 +623,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto space-y-8 min-h-0 flex-1">
+        <div className="p-6 overflow-y-auto studio-scroll space-y-8 min-h-0 flex-1">
           {/* Templates Grid */}
           {activeFilter !== 'starters' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -627,24 +634,24 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                     key={tpl.id}
                     data-testid={`template-card-${tpl.id}`}
                     onClick={() => handleSelect(tpl.id, tpl.name)}
-                    className={`group rounded-xl border p-4 flex flex-col justify-between gap-4 transition-all cursor-pointer ${
+                    className={`group rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all duration-150 cursor-pointer ${
                       isSelected
-                        ? 'border-indigo-600 bg-indigo-50/30 ring-2 ring-indigo-600/20'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                        ? 'border-slate-950 bg-slate-50/70 ring-1 ring-slate-950'
+                        : 'border-slate-200/90 hover:border-slate-400 bg-white hover:-translate-y-0.5'
                     }`}
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-3.5">
                       <TemplateMiniThumbnail
                         id={tpl.id}
                         accentColor={accentColor}
                       />
 
                       <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-bold text-slate-900">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="text-sm font-bold text-slate-950">
                             {tpl.name}
                           </h3>
-                          <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                          <span className="text-[11px] font-medium text-slate-400 whitespace-nowrap shrink-0">
                             {tpl.badge}
                           </span>
                         </div>
@@ -663,7 +670,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                       className={`w-full py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                         isSelected
                           ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-900 text-white hover:bg-slate-800'
+                          : 'bg-slate-950 text-white hover:bg-slate-800'
                       }`}
                     >
                       {isSelected ? (
@@ -672,7 +679,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                           <span>Selected Template</span>
                         </>
                       ) : (
-                        <span>Select {tpl.name}</span>
+                        <span>Use {tpl.name}</span>
                       )}
                     </button>
                   </div>
@@ -683,17 +690,17 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 
           {/* Ready-to-Use Industry Starter Resumes Section */}
           {(activeFilter === 'all' || activeFilter === 'starters') && (
-            <div className="space-y-4 pt-2 border-t border-slate-200">
+            <div className="space-y-4 pt-2 border-t border-slate-200/80">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-950">
                       Ready-to-Use Industry Starter Resumes
                     </h3>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Want a pre-written starting point? Load a complete, role-tailored sample resume paired with its ideal template and color palette.
+                    Load a complete, role-tailored sample resume paired with its ideal template and color palette.
                   </p>
                 </div>
               </div>
@@ -703,24 +710,25 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                   <div
                     key={preset.id}
                     data-testid={`starter-preset-${preset.id}`}
-                    className="rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-indigo-300 p-4 flex flex-col justify-between gap-4 transition-all"
+                    className="rounded-2xl border border-slate-200/90 bg-white hover:border-slate-400 p-4 flex flex-col justify-between gap-4 transition-all duration-150"
                   >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                        <span className="font-semibold text-indigo-600">
                           {preset.categoryLabel}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-500">
-                          {preset.recommendedTemplateName}
+                        <span aria-hidden="true" className="text-slate-300">
+                          ·
                         </span>
+                        <span>{preset.recommendedTemplateName}</span>
                       </div>
 
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900">
+                        <h4 className="text-sm font-bold text-slate-950">
                           {preset.roleTitle}
                         </h4>
                         <p className="text-[11px] font-medium text-slate-600 mt-0.5">
-                          Sample Profile: {preset.data.personal.fullName} ·{' '}
+                          {preset.data.personal.fullName} ·{' '}
                           {preset.data.personal.location}
                         </p>
                         <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
@@ -728,26 +736,19 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {preset.data.skills.slice(0, 4).map((skill) => (
-                          <span
-                            key={skill}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
+                      <p className="text-[11px] text-slate-400 pt-1 truncate">
+                        {preset.data.skills.slice(0, 4).join(' · ')}
+                      </p>
                     </div>
 
                     <button
                       type="button"
                       data-testid={`apply-starter-${preset.id}`}
                       onClick={() => handleApplyStarter(preset.id)}
-                      className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 rounded-lg text-xs font-semibold bg-slate-100 text-slate-900 hover:bg-slate-950 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Use Ready-to-Use Template</span>
+                      <span>Use Starter Resume</span>
                     </button>
                   </div>
                 ))}

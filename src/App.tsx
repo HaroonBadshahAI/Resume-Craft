@@ -88,41 +88,51 @@ export default function App() {
       className="flex flex-col h-dvh overflow-hidden w-full relative bg-[#F8FAFC] text-[#0F172A]"
     >
       {/* TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 h-15 px-4 lg:px-6 bg-white border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
-        {/* Zone 1: Brand Title */}
-        <div className="flex items-center gap-3 shrink-0">
-          <a
-            href="#top"
-            onClick={(e) => e.preventDefault()}
-            className="text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
-          >
-            ResumeCraft
-          </a>
+      <header className="sticky top-0 z-30 h-13 lg:h-14 px-3.5 sm:px-5 lg:px-6 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 flex items-center justify-between gap-4 lg:gap-8 shrink-0">
+        {/* Zone 1: Clean Brand Wordmark */}
+        <a
+          href="#top"
+          onClick={(e) => e.preventDefault()}
+          className="inline-flex items-center gap-2 text-slate-950 whitespace-nowrap shrink-0 group"
+        >
           <span
             aria-hidden="true"
-            className="hidden sm:inline-block text-slate-300 select-none"
+            className="w-6 h-6 rounded-md bg-slate-950 text-white flex items-center justify-center shadow-2xs group-hover:bg-indigo-600 transition-colors"
           >
-            /
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              className="w-3.5 h-3.5"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <rect x="2.5" y="2" width="11" height="12" rx="1.75" />
+              <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" strokeLinecap="round" />
+            </svg>
           </span>
-          <span className="hidden sm:inline-block text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
-            Resume Builder
+          <span className="font-display text-[17px] font-bold tracking-tight text-slate-950">
+            ResumeCraft
           </span>
-        </div>
+        </a>
 
-        {/* Zone 2: Workspace Controls (Templates, Accent Color Selector, Load Sample, New Resume) */}
+        {/* Zone 2: Desktop Workspace Controls */}
         <nav
           aria-label="Resume customization and data controls"
-          className="hidden md:flex items-center gap-2 lg:gap-3 py-1"
+          className="hidden md:flex items-center gap-1.5 lg:gap-2"
         >
           {/* Templates Button */}
           <button
             type="button"
             data-testid="open-templates-btn"
             onClick={() => setIsGalleryOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/75 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-slate-100/80 hover:bg-slate-200/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <LayoutTemplate className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Templates ({activeTemplateMeta.name})</span>
+            <LayoutTemplate className="w-3.5 h-3.5 text-slate-600" />
+            <span>Templates</span>
+            <span className="text-slate-400 font-normal">·</span>
+            <span className="text-slate-900 max-w-[130px] truncate">
+              {activeTemplateMeta.name}
+            </span>
           </button>
 
           {/* Accent Color Selector & Custom Color Picker */}
@@ -131,55 +141,69 @@ export default function App() {
             triggerTestId="accent-color-picker-trigger"
           />
 
-          {/* Import Resume Button */}
+          <span
+            aria-hidden="true"
+            className="hidden lg:block h-4 w-[1px] bg-slate-200 mx-1 shrink-0"
+          />
+
+          {/* Import Resume */}
           <button
             type="button"
             onClick={() => setIsImportOpen(true)}
             data-testid="toolbar-import-resume-button"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Import Resume</span>
+            <span>Import</span>
           </button>
 
           {/* Load Sample */}
           <button
             type="button"
             onClick={() => setConfirmMode('sample')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-            <span>Load Sample</span>
+            <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+            <span>Sample</span>
           </button>
 
           {/* New Resume */}
           <button
             type="button"
             onClick={() => setConfirmMode('new')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <FilePlus2 className="w-3.5 h-3.5 text-slate-500" />
-            <span>New Resume</span>
+            <FilePlus2 className="w-3.5 h-3.5 text-slate-400" />
+            <span>New</span>
           </button>
         </nav>
 
-        {/* Zone 3: Primary Action — Download PDF */}
+        {/* Zone 3: Single Primary Focal Action */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsImportOpen(true)}
+            className="md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <FileUp className="w-3.5 h-3.5 text-slate-600" />
+            <span>Import</span>
+          </button>
+
           <button
             type="button"
             disabled={isExporting}
             onClick={handleDownloadPdf}
             data-testid="download-pdf-button"
-            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.2)] transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             {isExporting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Generating PDF...</span>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Generating...</span>
               </>
             ) : (
               <>
-                <Download className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" />
                 <span>Download PDF</span>
               </>
             )}
@@ -197,89 +221,72 @@ export default function App() {
         </div>
       )}
 
-      {/* MOBILE CONTROLS & EDITOR / PREVIEW TAB SWITCHER (< lg) */}
-      <div className="lg:hidden sticky top-15 z-20 bg-white border-b border-slate-200 px-3 py-2 space-y-2 shrink-0">
-        <div className="md:hidden flex items-center justify-between gap-2 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setIsGalleryOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg whitespace-nowrap shrink-0"
-          >
-            <LayoutTemplate className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Templates</span>
-          </button>
-
-          <AccentColorPicker
-            compact
-            align="left"
-            triggerTestId="mobile-accent-color-picker-trigger"
-          />
-
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg whitespace-nowrap shrink-0"
-          >
-            <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Import</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setConfirmMode('sample')}
-            className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg whitespace-nowrap shrink-0"
-          >
-            Sample
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmMode('new')}
-            className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg whitespace-nowrap shrink-0"
-          >
-            New
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
+      {/* COMPACT MOBILE VIEW & STYLE BAR (< lg) — Total sticky height ~102px (<13% of 844px) */}
+      <div className="lg:hidden sticky top-13 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+        <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg shrink-0">
           <button
             type="button"
             onClick={() => setMobileTab('editor')}
-            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`py-1.5 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
               mobileTab === 'editor'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-white text-slate-950 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <PenLine className="w-3.5 h-3.5" />
-            <span>Editor</span>
+            <PenLine className="w-3 h-3" />
+            <span>Edit</span>
           </button>
 
           <button
             type="button"
             onClick={() => setMobileTab('preview')}
-            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`py-1.5 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
               mobileTab === 'preview'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-white text-slate-950 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3 h-3" />
             <span>Preview</span>
           </button>
         </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsGalleryOpen(true)}
+            aria-label="Open templates"
+            className="md:hidden inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <LayoutTemplate className="w-3.5 h-3.5 text-slate-600" />
+            <span className="hidden xs:inline">Templates</span>
+          </button>
+
+          <div className="md:hidden shrink-0">
+            <AccentColorPicker
+              compact
+              align="right"
+              triggerTestId="mobile-accent-color-picker-trigger"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* MAIN WORKSPACE: LEFT 42% EDITOR | RIGHT 58% LIVE A4 PREVIEW */}
+      {/* MAIN WORKSPACE: LEFT 43% EDITOR | RIGHT 57% LIVE A4 PREVIEW */}
       <main className="relative flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-hidden">
         {/* LEFT PANEL — RESUME EDITOR */}
         <section
           aria-label="Resume Editor"
           data-testid="editor-layout-section"
-          className={`relative w-full lg:w-[42%] xl:w-[40%] lg:shrink-0 min-h-0 flex-1 lg:flex-none lg:h-full overflow-y-auto border-r border-slate-200 ${
+          className={`relative w-full lg:w-[44%] xl:w-[42%] lg:shrink-0 min-h-0 flex-1 lg:flex-none lg:h-full overflow-y-auto border-r border-slate-200/90 ${
             mobileTab === 'editor' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
           }`}
         >
-          <ResumeEditor onOpenImport={() => setIsImportOpen(true)} />
+          <ResumeEditor
+            onOpenImport={() => setIsImportOpen(true)}
+            onRequestSample={() => setConfirmMode('sample')}
+            onRequestNew={() => setConfirmMode('new')}
+          />
         </section>
 
         {/* RIGHT PANEL — ATS READINESS & LIVE A4 PREVIEW */}
