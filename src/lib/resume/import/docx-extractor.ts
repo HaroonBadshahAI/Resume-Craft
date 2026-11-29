@@ -1,9 +1,11 @@
 import {
   ExtractedDocumentResult,
+  ImportExtractionProgress,
   MAX_IMPORT_FILE_SIZE_BYTES,
   normalizeExtractedLine,
   extractTextFromPdfBuffer,
 } from './pdf-extractor';
+import { extractTextFromTextOrMarkdownBuffer } from './text-extractor';
 
 function decodeHtmlEntities(input: string): string {
   return input
@@ -297,9 +299,14 @@ export async function extractTextFromDocxBuffer(
 }
 
 /**
- * High-level dispatcher that validates file metadata and routes to PDF or DOCX extraction.
+ * High-level dispatcher that validates file metadata and routes to PDF, DOCX, Markdown, or Text extraction.
  */
-export async function extractResumeFile(file: File): Promise<ExtractedDocumentResult> {
+export async function extractResumeFile(
+  file: File,
+  options?: {
+    onProgress?: (progress: ImportExtractionProgress) => void;
+  }
+): Promise<ExtractedDocumentResult> {
   const fileName = file.name || 'resume';
   const lowerName = fileName.toLowerCase();
   const mime = (file.type || '').toLowerCase();
@@ -318,7 +325,7 @@ export async function extractResumeFile(file: File): Promise<ExtractedDocumentRe
       photoNotice: 'Profile photo not imported. You can upload one manually.',
       errorCode: 'UNSUPPORTED_FORMAT',
       errorMessage:
-        'Legacy .doc files are not supported. Please save your document as a .docx or .pdf file and try again.',
+        'Legacy .doc files are not supported. Please save your document as a .docx, .pdf, .md, or .txt file and try again.',
     };
   }
 
@@ -327,8 +334,17 @@ export async function extractResumeFile(file: File): Promise<ExtractedDocumentRe
     lowerName.endsWith('.docx') ||
     mime ===
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const isMarkdown =
+    lowerName.endsWith('.md') ||
+    lowerName.endsWith('.markdown') ||
+    mime === 'text/markdown' ||
+    mime === 'text/x-markdown';
+  const isPlainText =
+    lowerName.endsWith('.txt') ||
+    lowerName.endsWith('.text') ||
+    mime === 'text/plain';
 
-  if (!isPdf && !isDocx) {
+  if (!isPdf && !isDocx && !isMarkdown && !isPlainText) {
     return {
       success: false,
       fileType: 'pdf',
@@ -342,14 +358,22 @@ export async function extractResumeFile(file: File): Promise<ExtractedDocumentRe
       photoNotice: 'Profile photo not imported. You can upload one manually.',
       errorCode: 'UNSUPPORTED_FORMAT',
       errorMessage:
-        'Unsupported file format. Please upload a PDF (.pdf) or Microsoft Word (.docx) resume.',
+        'Unsupported file format. Please upload a PDF (.pdf), Microsoft Word (.docx), Markdown (.md), or Text (.txt) resume.',
     };
   }
+
+  const detectedType: ExtractedDocumentResult['fileType'] = isPdf
+    ? 'pdf'
+    : isDocx
+      ? 'docx'
+      : isMarkdown
+        ? 'md'
+        : 'txt';
 
   if (file.size === 0) {
     return {
       success: false,
-      fileType: isPdf ? 'pdf' : 'docx',
+      fileType: detectedType,
       fileName,
       lines: [],
       rawText: '',
@@ -366,7 +390,7 @@ export async function extractResumeFile(file: File): Promise<ExtractedDocumentRe
   if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
     return {
       success: false,
-      fileType: isPdf ? 'pdf' : 'docx',
+      fileType: detectedType,
       fileName,
       lines: [],
       rawText: '',
@@ -383,7 +407,14 @@ export async function extractResumeFile(file: File): Promise<ExtractedDocumentRe
 
   const buffer = await file.arrayBuffer();
   if (isPdf) {
-    return extractTextFromPdfBuffer(buffer, fileName);
+    return extractTextFromPdfBuffer(buffer, fileName, options);
   }
-  return extractTextFromDocxBuffer(buffer, fileName);
+  if (isDocx) {
+    return extractTextFromDocxBuffer(buffer, fileName);
+  }
+  return extractTextFromTextOrMarkdownBuffer(
+    buffer,
+    fileName,
+    isMarkdown ? 'md' : 'txt'
+  );
 }

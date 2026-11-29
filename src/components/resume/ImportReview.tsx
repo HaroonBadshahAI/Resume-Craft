@@ -8,6 +8,7 @@ import { ParsedResumeImport } from '../../lib/resume/import/resume-parser';
 import { ImportMode } from '../../lib/resume/import/resume-merger';
 import { isEndBeforeStart } from '../../lib/resume/import/date-normalizer';
 import { ResumeDateInput } from './editor/ResumeDateInput';
+import { SocialLinkIcon } from './SocialLinkIcon';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   UserCheck,
   Layers,
   ImageOff,
+  Link2,
 } from 'lucide-react';
 
 interface ImportReviewProps {
@@ -66,7 +68,7 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
   if (draft.skills.length === 0) missingCritical.push('Skills');
 
   const updatePersonalField = (
-    key: keyof ResumeData['personal'],
+    key: keyof Omit<ResumeData['personal'], 'customLinks'>,
     value: string
   ) => {
     setDraft((prev) => ({
@@ -74,6 +76,46 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
       personal: {
         ...prev.personal,
         [key]: value,
+      },
+    }));
+  };
+
+  const addCustomLinkEntry = () => {
+    setDraft((prev) => ({
+      ...prev,
+      personal: {
+        ...prev.personal,
+        customLinks: [
+          ...(prev.personal.customLinks || []),
+          { id: makeReviewId('link'), label: 'GitHub', url: '' },
+        ],
+      },
+    }));
+  };
+
+  const updateCustomLinkEntry = (
+    id: string,
+    fields: { label?: string; url?: string }
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      personal: {
+        ...prev.personal,
+        customLinks: (prev.personal.customLinks || []).map((link) =>
+          link.id === id ? { ...link, ...fields } : link
+        ),
+      },
+    }));
+  };
+
+  const removeCustomLinkEntry = (id: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      personal: {
+        ...prev.personal,
+        customLinks: (prev.personal.customLinks || []).filter(
+          (link) => link.id !== id
+        ),
       },
     }));
   };
@@ -335,11 +377,16 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
         {/* Extraction Summary & Status Banner */}
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="text-sm font-bold text-slate-900">
                 Extracted from {fileName} ({fileType.toUpperCase()})
               </span>
+              {parsedImport.usedOcr && (
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 rounded-md">
+                  Local OCR
+                </span>
+              )}
             </div>
             <div className="text-xs text-slate-600 tabular-nums">
               <span>{draft.experience.length} roles</span>
@@ -412,10 +459,10 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
               >
                 <div className="flex items-center gap-2 font-bold text-xs">
                   <UserCheck className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span>Replace Current Resume</span>
+                  <span>Create New Resume from Upload</span>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Replaces current editor fields with the reviewed data below while keeping your selected template.
+                  Starts a fresh resume auto-filled with the extracted fields below while keeping your selected template.
                 </p>
               </button>
 
@@ -599,6 +646,71 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
                 placeholder="portfolio.com"
                 className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
               />
+            </div>
+
+            {/* Social & Custom Links */}
+            <div className="space-y-2 sm:col-span-2 pt-1 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                  <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Social &amp; Profile Links ({(draft.personal.customLinks || []).length})</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={addCustomLinkEntry}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add Link</span>
+                </button>
+              </div>
+
+              {(draft.personal.customLinks || []).length > 0 && (
+                <div className="space-y-2">
+                  {(draft.personal.customLinks || []).map((link, idx) => (
+                    <div
+                      key={link.id}
+                      className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70"
+                    >
+                      <span className="text-slate-600 shrink-0 pl-1">
+                        <SocialLinkIcon
+                          label={link.label}
+                          url={link.url}
+                          className="w-3.5 h-3.5"
+                        />
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={`Review link label ${idx + 1}`}
+                        value={link.label}
+                        onChange={(e) =>
+                          updateCustomLinkEntry(link.id, { label: e.target.value })
+                        }
+                        placeholder="GitHub"
+                        className="w-28 px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded text-slate-900"
+                      />
+                      <input
+                        type="url"
+                        aria-label={`Review link URL ${idx + 1}`}
+                        value={link.url}
+                        onChange={(e) =>
+                          updateCustomLinkEntry(link.id, { url: e.target.value })
+                        }
+                        placeholder="github.com/username"
+                        className="flex-1 px-2 py-1 text-xs bg-white border border-slate-200 rounded text-slate-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeCustomLinkEntry(link.id)}
+                        aria-label={`Remove link ${idx + 1}`}
+                        className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="space-y-1 sm:col-span-2">

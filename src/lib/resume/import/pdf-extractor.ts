@@ -21,15 +21,25 @@ if (typeof (Promise as unknown as { try?: unknown }).try !== 'function') {
   };
 }
 
+export type SupportedImportFileType = 'pdf' | 'docx' | 'md' | 'txt';
+
+export interface ImportExtractionProgress {
+  stage: 'reading' | 'ocr' | 'parsing';
+  message: string;
+  page?: number;
+  totalPages?: number;
+}
+
 export interface ExtractedDocumentResult {
   success: boolean;
-  fileType: 'pdf' | 'docx';
+  fileType: SupportedImportFileType;
   fileName: string;
   lines: string[];
   rawText: string;
   pageCount: number;
   hasComplexLayout: boolean;
   hasTables: boolean;
+  usedOcr?: boolean;
   extractedLinks: string[];
   extractedPhotoDataUrl?: string;
   photoNotice: string;
@@ -46,7 +56,7 @@ export interface ExtractedDocumentResult {
 
 export const MAX_IMPORT_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
-interface PositionedTextItem {
+export interface PositionedTextItem {
   str: string;
   x: number;
   y: number;
@@ -54,10 +64,22 @@ interface PositionedTextItem {
   height: number;
 }
 
-const BULLET_CHAR_REGEX = /^[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB\uF0B7\uF0A7\u25A0*▪▫●◦‣⁃]\s*/;
+export interface OcrWordBox {
+  text: string;
+  bbox: {
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+  };
+  confidence?: number;
+}
+
+const BULLET_CHAR_REGEX =
+  /^[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB\uF0B7\uF0A7\u25A0*▪▫●◦‣⁃]\s*/;
 
 /**
- * Normalizes whitespace and standardizes common PDF/Word bullet characters.
+ * Normalizes whitespace and standardizes common PDF/Word/Markdown/OCR bullet characters.
  */
 export function normalizeExtractedLine(rawLine: string): string {
   const cleaned = rawLine
@@ -142,7 +164,7 @@ function reconstructLinesFromItems(items: PositionedTextItem[]): string[] {
  * and if so, separates full-width top header items from left-column and right-column items
  * so columns are never interleaved horizontally.
  */
-function extractPageLinesAvoidingColumnMix(
+export function extractPageLinesAvoidingColumnMix(
   items: PositionedTextItem[],
   pageWidth: number
 ): { lines: string[]; isMultiColumn: boolean } {
@@ -198,7 +220,6 @@ function extractPageLinesAvoidingColumnMix(
     };
   }
 
-  // Find the highest Y where left and right columns coexist; items above that crossing the gutter are top header banner
   const gutterX = bestGutterX;
   const headerItems: PositionedTextItem[] = [];
   const leftItems: PositionedTextItem[] = [];
@@ -227,6 +248,59 @@ function extractPageLinesAvoidingColumnMix(
   };
 }
 
+/**
+ * Converts OCR word bounding boxes (top-down canvas coordinates) into PDF-like
+ * bottom-up PositionedTextItems and reconstructs column-safe reading order.
+ */
+export function reconstructOcrPageLines(
+  words: OcrWordBox[],
+  canvasWidth: number,
+  canvasHeight: number,
+  scale = 1
+): { lines: string[]; isMultiColumn: boolean } {
+  const safeScale = scale > 0 ? scale : 1;
+  const pageWidth = canvasWidth / safeScale;
+
+  const positionedItems: PositionedTextItem[] = [];
+  for (const w of words) {
+    const text = (w.text || '').trim();
+    if (!text) continue;
+    // Skip very low-confidence tiny noise symbols (e.g. stray border specks)
+    if (
+      typeof w.confidence === 'number' &&
+      w.confidence < 25 &&
+      text.length <= 2 &&
+      !/[a-zA-Z0-9]/.test(text)
+    ) {
+      continue;
+    }
+
+    const x = w.bbox.x0 / safeScale;
+    const y = (canvasHeight - w.bbox.y1) / safeScale;
+    const width = Math.max(1, (w.bbox.x1 - w.bbox.x0) / safeScale);
+    const height = Math.max(6, (w.bbox.y1 - w.bbox.y0) / safeScale);
+
+    positionedItems.push({
+      str: text,
+      x,
+      y,
+      width,
+      height,
+    });
+  }
+
+  const reconstructed = extractPageLinesAvoidingColumnMix(
+    positionedItems,
+    pageWidth || 612
+  );
+  return {
+    lines: reconstructed.lines.filter(
+      (line) => !/^[\s\-–—_.|•·,;:~=+*]+$/.test(line)
+    ),
+    isMultiColumn: reconstructed.isMultiColumn,
+  };
+}
+
 let workerInitialized = false;
 
 async function loadPdfJs() {
@@ -247,11 +321,157 @@ async function loadPdfJs() {
 }
 
 /**
+ * Runs client-side browser OCR on PDF pages when no selectable text layer exists
+ * (e.g., rasterized/image PDFs exported from html2canvas, Canva, Figma, or scanners).
+ */
+async function runBrowserOcrOnPdfPages(
+  pdfDoc: {
+    numPages: number;
+    getPage: (pageNumber: number) => Promise<{
+      getViewport: (params: { scale: number }) => {
+        width: number;
+        height: number;
+      };
+      render: (params: {
+        canvasContext: CanvasRenderingContext2D;
+        viewport: { width: number; height: number };
+        canvas: HTMLCanvasElement;
+      }) => { promise: Promise<void> };
+      cleanup: () => void;
+    }>;
+  },
+  onProgress?: (progress: ImportExtractionProgress) => void
+): Promise<{ lines: string[]; hasComplexLayout: boolean }> {
+  const maxOcrPages = Math.min(pdfDoc.numPages, 6);
+  const ocrScale = 2.0;
+  const allOcrLines: string[] = [];
+  let detectedMultiColumn = false;
+
+  onProgress?.({
+    stage: 'ocr',
+    message:
+      'Image-based PDF detected. Initializing local browser OCR engine...',
+    page: 1,
+    totalPages: maxOcrPages,
+  });
+
+  const tesseract = await import('tesseract.js');
+  const createWorkerFn =
+    tesseract.createWorker ||
+    (tesseract as unknown as { default?: typeof tesseract }).default
+      ?.createWorker;
+  if (!createWorkerFn) {
+    throw new Error('Local OCR worker failed to initialize.');
+  }
+  const worker = await createWorkerFn('eng');
+
+  try {
+    for (let pageNum = 1; pageNum <= maxOcrPages; pageNum++) {
+      onProgress?.({
+        stage: 'ocr',
+        message: `Running local OCR on page ${pageNum} of ${maxOcrPages}...`,
+        page: pageNum,
+        totalPages: maxOcrPages,
+      });
+
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: ocrScale });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.ceil(viewport.width));
+      canvas.height = Math.max(1, Math.ceil(viewport.height));
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        page.cleanup();
+        continue;
+      }
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({
+        canvasContext: ctx,
+        viewport,
+        canvas,
+      }).promise;
+
+      // Fast JPEG serialization avoids Chromium's slow lossless PNG canvas.toBlob() readback
+      const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const base64Part = jpegDataUrl.split(',')[1] || '';
+      const rawBinary = atob(base64Part);
+      const imageBytes = new Uint8Array(rawBinary.length);
+      for (let i = 0; i < rawBinary.length; i++) {
+        imageBytes[i] = rawBinary.charCodeAt(i);
+      }
+
+      const imageBlob = new Blob([imageBytes], { type: 'image/jpeg' });
+      const ocrResult = await worker.recognize(imageBlob, undefined, {
+        text: true,
+        blocks: true,
+      });
+
+      const words: OcrWordBox[] = [];
+      const blocks = ocrResult.data.blocks || [];
+      for (const block of blocks) {
+        for (const para of block.paragraphs || []) {
+          for (const line of para.lines || []) {
+            for (const word of line.words || []) {
+              if (word.text && word.bbox) {
+                words.push({
+                  text: word.text,
+                  bbox: word.bbox,
+                  confidence: word.confidence,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      if (words.length > 0) {
+        const reconstructed = reconstructOcrPageLines(
+          words,
+          canvas.width,
+          canvas.height,
+          ocrScale
+        );
+        if (reconstructed.isMultiColumn) {
+          detectedMultiColumn = true;
+        }
+        allOcrLines.push(...reconstructed.lines);
+      } else if (ocrResult.data.text) {
+        const fallbackLines = ocrResult.data.text
+          .split(/\r?\n/)
+          .map((l) => normalizeExtractedLine(l))
+          .filter(Boolean);
+        allOcrLines.push(...fallbackLines);
+      }
+
+      page.cleanup();
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } finally {
+    await worker.terminate().catch(() => {});
+  }
+
+  return {
+    lines: allOcrLines,
+    hasComplexLayout: detectedMultiColumn,
+  };
+}
+
+/**
  * Extracts structured text lines, links, and layout metadata from a PDF file buffer.
+ * Automatically falls back to local browser OCR if the PDF is image-only / rasterized.
  */
 export async function extractTextFromPdfBuffer(
   buffer: ArrayBuffer,
-  fileName = 'resume.pdf'
+  fileName = 'resume.pdf',
+  options?: {
+    onProgress?: (progress: ImportExtractionProgress) => void;
+  }
 ): Promise<ExtractedDocumentResult> {
   if (!buffer || buffer.byteLength === 0) {
     return {
@@ -266,7 +486,8 @@ export async function extractTextFromPdfBuffer(
       extractedLinks: [],
       photoNotice: 'Profile photo not imported. You can upload one manually.',
       errorCode: 'EMPTY_FILE',
-      errorMessage: 'The uploaded PDF file is empty (0 bytes). Please choose a valid PDF resume.',
+      errorMessage:
+        'The uploaded PDF file is empty (0 bytes). Please choose a valid PDF resume.',
     };
   }
 
@@ -283,7 +504,8 @@ export async function extractTextFromPdfBuffer(
       extractedLinks: [],
       photoNotice: 'Profile photo not imported. You can upload one manually.',
       errorCode: 'FILE_TOO_LARGE',
-      errorMessage: 'File size exceeds the 10 MB limit. Please upload a PDF smaller than 10 MB.',
+      errorMessage:
+        'File size exceeds the 10 MB limit. Please upload a PDF smaller than 10 MB.',
     };
   }
 
@@ -307,7 +529,7 @@ export async function extractTextFromPdfBuffer(
         photoNotice: 'Profile photo not imported. You can upload one manually.',
         errorCode: 'CORRUPTED_FILE',
         errorMessage:
-          'This file does not appear to be a valid PDF document. Please upload a valid .pdf or .docx resume.',
+          'This file does not appear to be a valid PDF document. Please upload a valid .pdf, .docx, .md, or .txt resume.',
       };
     }
 
@@ -338,12 +560,20 @@ export async function extractTextFromPdfBuffer(
       };
     }
 
-    const allLines: string[] = [];
+    let allLines: string[] = [];
     const extractedLinks = new Set<string>();
     let hasComplexLayout = false;
+    let usedOcr = false;
 
     try {
       for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+        options?.onProgress?.({
+          stage: 'reading',
+          message: `Reading PDF page ${pageNum} of ${numPages}...`,
+          page: pageNum,
+          totalPages: numPages,
+        });
+
         const page = await pdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale: 1.0 });
         const textContent = await page.getTextContent();
@@ -387,12 +617,44 @@ export async function extractTextFromPdfBuffer(
         }
         page.cleanup();
       }
+
+      const initialRawText = allLines.join('\n').trim();
+      const initialAlphaCount = initialRawText.replace(
+        /[^a-zA-Z0-9\u0600-\u06FF]/g,
+        ''
+      ).length;
+
+      // If the PDF has no selectable text layer (e.g. rasterized/image-only PDF), run local browser OCR
+      if (
+        initialAlphaCount < 20 &&
+        typeof window !== 'undefined' &&
+        typeof document !== 'undefined'
+      ) {
+        try {
+          const ocrOutput = await runBrowserOcrOnPdfPages(
+            pdfDoc as unknown as Parameters<typeof runBrowserOcrOnPdfPages>[0],
+            options?.onProgress
+          );
+          if (ocrOutput.lines.length > 0) {
+            allLines = ocrOutput.lines;
+            usedOcr = true;
+            if (ocrOutput.hasComplexLayout) {
+              hasComplexLayout = true;
+            }
+          }
+        } catch {
+          // Fall through to SCANNED_IMAGE_ONLY handling below if OCR fails
+        }
+      }
     } finally {
       await loadingTask.destroy().catch(() => {});
     }
 
     const rawText = allLines.join('\n').trim();
-    const alphaNumericCount = rawText.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length;
+    const alphaNumericCount = rawText.replace(
+      /[^a-zA-Z0-9\u0600-\u06FF]/g,
+      ''
+    ).length;
 
     if (alphaNumericCount < 20) {
       return {
@@ -404,11 +666,12 @@ export async function extractTextFromPdfBuffer(
         pageCount: numPages,
         hasComplexLayout,
         hasTables: false,
+        usedOcr,
         extractedLinks: [],
         photoNotice: 'Profile photo not imported. You can upload one manually.',
         errorCode: 'SCANNED_IMAGE_ONLY',
         errorMessage:
-          'Text extraction is unavailable because this PDF appears to be a scanned or image-only document without selectable text. Please upload a text-based PDF or Word (.docx) resume.',
+          'Text extraction is unavailable because this PDF appears to be a scanned or image-only document without selectable text. Please upload a text-based PDF, Word (.docx), Markdown (.md), or Text (.txt) resume.',
       };
     }
 
@@ -421,6 +684,7 @@ export async function extractTextFromPdfBuffer(
       pageCount: numPages,
       hasComplexLayout,
       hasTables: false,
+      usedOcr,
       extractedLinks: Array.from(extractedLinks),
       photoNotice: 'Profile photo not imported. You can upload one manually.',
     };
@@ -445,7 +709,7 @@ export async function extractTextFromPdfBuffer(
         photoNotice: 'Profile photo not imported. You can upload one manually.',
         errorCode: 'PASSWORD_PROTECTED',
         errorMessage:
-          'This PDF is password-protected or encrypted. Please upload an unlocked PDF or DOCX file.',
+          'This PDF is password-protected or encrypted. Please upload an unlocked PDF, DOCX, Markdown, or Text file.',
       };
     }
 
@@ -483,7 +747,7 @@ export async function extractTextFromPdfBuffer(
       photoNotice: 'Profile photo not imported. You can upload one manually.',
       errorCode: 'EXTRACTION_FAILED',
       errorMessage:
-        'Could not read text from this PDF file. Please try uploading a standard text-based PDF or Word (.docx) document.',
+        'Could not read text from this PDF file. Please try uploading a PDF, Word (.docx), Markdown (.md), or Text (.txt) document.',
     };
   }
 }

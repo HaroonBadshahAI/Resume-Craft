@@ -1,0 +1,504 @@
+import {
+  ExtractedDocumentResult,
+  MAX_IMPORT_FILE_SIZE_BYTES,
+  normalizeExtractedLine,
+} from './pdf-extractor';
+
+const SECTION_HEADING_LIKE_NUMBERED_REGEX =
+  /^\d+[.)]\s*(?:summary|professional\s+summary|profile|about|objective|experience|work\s+experience|professional\s+experience|work\s+history|employment|education|academic\s+background|skills|technical\s+skills|core\s+skills|core\s+competencies|languages|projects|key\s+projects|certifications|contact|personal\s+info(?:rmation)?)\s*:?\s*$/i;
+
+function looksBinaryContent(text: string): boolean {
+  if (!text) return false;
+  const sample = text.slice(0, 2000);
+  let controlCount = 0;
+  for (let i = 0; i < sample.length; i++) {
+    const code = sample.charCodeAt(i);
+    if (
+      (code >= 0 && code <= 8) ||
+      code === 11 ||
+      code === 12 ||
+      (code >= 14 && code <= 31) ||
+      code === 65533
+    ) {
+      controlCount++;
+    }
+  }
+  return controlCount > Math.max(4, sample.length * 0.03);
+}
+
+function stripInlineMarkdown(line: string, extractedLinks: Set<string>): string {
+  let out = line;
+
+  // Remove Markdown image tags ![alt](url)
+  out = out.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
+
+  // Convert Markdown links [label](url) -> preserve email/URL + label cleanly
+  out = out.replace(
+    /\[([^\]]+)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g,
+    (_, rawLabel: string, rawTarget: string) => {
+      const label = rawLabel.trim();
+      const target = rawTarget.trim();
+
+      if (/^mailto:/i.test(target)) {
+        const email = target.replace(/^mailto:/i, '').trim();
+        if (email && !label.toLowerCase().includes(email.toLowerCase())) {
+          return `${label} (${email})`;
+        }
+        return email || label;
+      }
+
+      if (/^tel:/i.test(target)) {
+        const phone = target.replace(/^tel:/i, '').trim();
+        return phone || label;
+      }
+
+      if (/^https?:\/\//i.test(target) || /\.[a-z]{2,}/i.test(target)) {
+        extractedLinks.add(target);
+        const normLabel = label.toLowerCase().replace(/^https?:\/\/(www\.)?/i, '');
+        const normTarget = target.toLowerCase().replace(/^https?:\/\/(www\.)?/i, '');
+        if (normLabel === normTarget || normTarget.includes(normLabel)) {
+          return target;
+        }
+        if (
+          /^(github|gitlab|linkedin|portfolio|website|behance|dribbble|medium|twitter|x|youtube|kaggle|stackoverflow|live|demo|url|link)$/i.test(
+            label
+          )
+        ) {
+          return `${label}: ${target}`;
+        }
+        return `${label} | ${target}`;
+      }
+
+      return label;
+    }
+  );
+
+  // Convert autolinks <https://...> or <email@example.com>
+  out = out.replace(/<((?:https?:\/\/|mailto:)[^>\s]+)>/gi, (_, url: string) => {
+    const clean = url.replace(/^mailto:/i, '').trim();
+    if (/^https?:\/\//i.test(clean)) {
+      extractedLinks.add(clean);
+    }
+    return clean;
+  });
+
+  // Strip inline code backticks
+  out = out.replace(/`([^`\n]+)`/g, '$1');
+
+  // Strip bold & italic markers safely without touching URLs or snake_case tokens
+  out = out
+    .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
+    .replace(/__([^_\n]+?)__/g, '$1')
+    .replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,;:!?]|$)/g, '$1$2')
+    .replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,;:!?]|$)/g, '$1$2');
+
+  return out;
+}
+
+/**
+ * Extracts structured lines and links from Markdown (.md / .markdown) content.
+ */
+export function extractTextFromMarkdownContent(
+  rawContent: string,
+  fileName = 'resume.md'
+): ExtractedDocumentResult {
+  const cleanedRaw = (rawContent || '')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n');
+
+  if (!cleanedRaw.trim()) {
+    return {
+      success: false,
+      fileType: 'md',
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 1,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'EMPTY_FILE',
+      errorMessage: 'The uploaded Markdown file is empty.',
+    };
+  }
+
+  if (looksBinaryContent(cleanedRaw)) {
+    return {
+      success: false,
+      fileType: 'md',
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 0,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'CORRUPTED_FILE',
+      errorMessage:
+        'This file appears to contain binary data rather than UTF-8 Markdown text.',
+    };
+  }
+
+  let body = cleanedRaw;
+  const frontmatterLines: string[] = [];
+
+  // Parse optional YAML frontmatter if present at very start
+  const fmMatch = /^---\n([\s\S]*?)\n---\n?/.exec(body);
+  if (fmMatch) {
+    const fmContent = fmMatch[1];
+    body = body.slice(fmMatch[0].length);
+    for (const fmLine of fmContent.split('\n')) {
+      const kv = /^([a-zA-Z_-]+)\s*:\s*(.+)$/.exec(fmLine.trim());
+      if (!kv) continue;
+      const key = kv[1].toLowerCase();
+      const val = kv[2].replace(/^["']|["']$/g, '').trim();
+      if (!val) continue;
+      if (
+        ['name', 'fullname', 'full_name', 'title', 'role', 'jobtitle', 'email', 'phone', 'location', 'linkedin', 'website', 'github', 'portfolio'].includes(
+          key
+        )
+      ) {
+        frontmatterLines.push(`${key}: ${val}`);
+      }
+    }
+  }
+
+  // Strip fenced code block delimiters while keeping inner text if any
+  body = body.replace(/^```[^\n]*$/gm, '');
+
+  const rawLines = [...frontmatterLines, ...body.split('\n')];
+  const extractedLinks = new Set<string>();
+  const lines: string[] = [];
+  let hasTables = false;
+
+  for (let i = 0; i < rawLines.length; i++) {
+    let line = rawLines[i].trim();
+    if (!line) continue;
+
+    // Skip Setext heading underline rows ("====" or "----") if preceded by a heading line
+    if (/^[=-]{3,}$/.test(line)) {
+      continue;
+    }
+
+    // Skip horizontal rules ("---", "***", "___")
+    if (/^(?:[-*_]\s*){3,}$/.test(line)) {
+      continue;
+    }
+
+    // Handle Markdown pipe table separator rows ("| --- | :---: |")
+    if (/^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(line)) {
+      hasTables = true;
+      continue;
+    }
+
+    // Handle Markdown pipe tables ("| Skill | Level |")
+    if (line.includes('|') && (line.startsWith('|') || line.endsWith('|'))) {
+      hasTables = true;
+      const cells = line
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map((c) => stripInlineMarkdown(c.trim(), extractedLinks).trim())
+        .filter(Boolean);
+
+      const nextLine = (rawLines[i + 1] || '').trim();
+      const nextIsSeparator = /^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(nextLine);
+      const isGenericTableHeader =
+        nextIsSeparator &&
+        cells.length > 0 &&
+        cells.every((c) =>
+          /^(?:skill|skills|core|tools?|tech|technologies|category|level|proficiency|language|languages|area|domain|expertise|years?|experience|name|item|description|details|issuer|date|title|company|role)$/i.test(
+            c
+          )
+        );
+      if (isGenericTableHeader) {
+        continue;
+      }
+
+      const joined = normalizeExtractedLine(cells.join(' | '));
+      if (joined) lines.push(joined);
+      continue;
+    }
+
+    // Strip blockquote prefixes
+    line = line.replace(/^(?:>\s*)+/, '').trim();
+
+    // Strip ATX Markdown heading hashes ("# Name", "## Work Experience")
+    if (/^#{1,6}\s+/.test(line)) {
+      line = line.replace(/^#{1,6}\s+/, '').replace(/\s+#+\s*$/, '').trim();
+    }
+
+    // Strip inline Markdown formatting and extract links
+    line = stripInlineMarkdown(line, extractedLinks).trim();
+    if (!line) continue;
+
+    // Normalize Markdown list items ("- ", "* ", "+ ", "- [x] ", "- [ ] ") to bullet "• "
+    if (/^(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+)/.test(line)) {
+      line = `• ${line.replace(/^(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+)/, '').trim()}`;
+    } else if (
+      /^\d+[.)]\s+/.test(line) &&
+      !SECTION_HEADING_LIKE_NUMBERED_REGEX.test(line)
+    ) {
+      line = `• ${line.replace(/^\d+[.)]\s+/, '').trim()}`;
+    }
+
+    const normalized = normalizeExtractedLine(line);
+    if (normalized) {
+      lines.push(normalized);
+    }
+  }
+
+  const rawText = lines.join('\n').trim();
+  const alphaNumericCount = rawText.replace(
+    /[^a-zA-Z0-9\u0600-\u06FF]/g,
+    ''
+  ).length;
+
+  if (alphaNumericCount < 15) {
+    return {
+      success: false,
+      fileType: 'md',
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 1,
+      hasComplexLayout: false,
+      hasTables,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'EMPTY_FILE',
+      errorMessage:
+        'No readable resume text was found in this Markdown file. Please check the file contents and try again.',
+    };
+  }
+
+  return {
+    success: true,
+    fileType: 'md',
+    fileName,
+    lines,
+    rawText,
+    pageCount: 1,
+    hasComplexLayout: false,
+    hasTables,
+    extractedLinks: Array.from(extractedLinks),
+    photoNotice: 'Profile photo not imported. You can upload one manually.',
+  };
+}
+
+/**
+ * Extracts structured lines and links from Plain Text (.txt) content.
+ */
+export function extractTextFromPlainTextContent(
+  rawContent: string,
+  fileName = 'resume.txt'
+): ExtractedDocumentResult {
+  const cleanedRaw = (rawContent || '')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n');
+
+  if (!cleanedRaw.trim()) {
+    return {
+      success: false,
+      fileType: 'txt',
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 1,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'EMPTY_FILE',
+      errorMessage: 'The uploaded text file is empty.',
+    };
+  }
+
+  if (looksBinaryContent(cleanedRaw)) {
+    return {
+      success: false,
+      fileType: 'txt',
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 0,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'CORRUPTED_FILE',
+      errorMessage:
+        'This file appears to contain binary data rather than readable plain text.',
+    };
+  }
+
+  const extractedLinks = new Set<string>();
+  const lines: string[] = [];
+  let hasTables = false;
+
+  for (const rawLine of cleanedRaw.split('\n')) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+
+    // Skip ASCII divider lines ("------", "======", "******")
+    if (/^[=\-*_~]{4,}$/.test(trimmed)) continue;
+
+    let line = trimmed;
+
+    // Collect URLs
+    const urlMatches = line.match(/https?:\/\/[^\s)>\]"']+/gi);
+    if (urlMatches) {
+      for (const u of urlMatches) {
+        extractedLinks.add(u.replace(/[.,;]+$/, ''));
+      }
+    }
+
+    // Preserve tab-separated columns cleanly
+    if (line.includes('\t')) {
+      hasTables = true;
+      line = line
+        .split(/\t+/)
+        .map((seg) => seg.trim())
+        .filter(Boolean)
+        .join(' | ');
+    }
+
+    // Convert leading "- " or "* " bullets (not inline dashes) to "• "
+    if (/^(?:[-*+]\s+)/.test(line)) {
+      line = `• ${line.replace(/^(?:[-*+]\s+)/, '').trim()}`;
+    }
+
+    const normalized = normalizeExtractedLine(line);
+    if (normalized) {
+      lines.push(normalized);
+    }
+  }
+
+  const rawText = lines.join('\n').trim();
+  const alphaNumericCount = rawText.replace(
+    /[^a-zA-Z0-9\u0600-\u06FF]/g,
+    ''
+  ).length;
+
+  if (alphaNumericCount < 15) {
+    return {
+      success: false,
+      fileType: 'txt',
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 1,
+      hasComplexLayout: false,
+      hasTables,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'EMPTY_FILE',
+      errorMessage:
+        'No readable resume text was found in this text file. Please check the file contents and try again.',
+    };
+  }
+
+  return {
+    success: true,
+    fileType: 'txt',
+    fileName,
+    lines,
+    rawText,
+    pageCount: 1,
+    hasComplexLayout: false,
+    hasTables,
+    extractedLinks: Array.from(extractedLinks),
+    photoNotice: 'Profile photo not imported. You can upload one manually.',
+  };
+}
+
+/**
+ * Auto-detects whether pasted content uses Markdown syntax or Plain Text and extracts cleanly.
+ */
+export function extractFromPastedText(
+  rawContent: string
+): ExtractedDocumentResult {
+  const trimmed = (rawContent || '').trim();
+  const looksLikeMarkdown =
+    /(?:^|\n)#{1,6}\s+\S/.test(trimmed) ||
+    /\[[^\]]+\]\([^)]+\)/.test(trimmed) ||
+    /(?:^|\n)\*\*[^*\n]+\*\*/.test(trimmed) ||
+    /(?:^|\n)\|[^|\n]+\|[^|\n]+\|/.test(trimmed);
+
+  if (looksLikeMarkdown) {
+    return extractTextFromMarkdownContent(trimmed, 'Pasted_Resume.md');
+  }
+  return extractTextFromPlainTextContent(trimmed, 'Pasted_Resume.txt');
+}
+
+/**
+ * Decodes an uploaded .md or .txt ArrayBuffer and runs extraction.
+ */
+export function extractTextFromTextOrMarkdownBuffer(
+  buffer: ArrayBuffer,
+  fileName: string,
+  kind: 'md' | 'txt'
+): ExtractedDocumentResult {
+  if (!buffer || buffer.byteLength === 0) {
+    return {
+      success: false,
+      fileType: kind,
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 1,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'EMPTY_FILE',
+      errorMessage: `The uploaded ${kind === 'md' ? 'Markdown' : 'text'} file is empty (0 bytes).`,
+    };
+  }
+
+  if (buffer.byteLength > MAX_IMPORT_FILE_SIZE_BYTES) {
+    return {
+      success: false,
+      fileType: kind,
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 0,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'FILE_TOO_LARGE',
+      errorMessage: 'File size exceeds the 10 MB limit.',
+    };
+  }
+
+  const uint8 = new Uint8Array(buffer.slice(0, 8));
+  const asciiHeader = String.fromCharCode(...uint8.slice(0, 5));
+  if (asciiHeader.startsWith('%PDF')) {
+    return {
+      success: false,
+      fileType: kind,
+      fileName,
+      lines: [],
+      rawText: '',
+      pageCount: 0,
+      hasComplexLayout: false,
+      hasTables: false,
+      extractedLinks: [],
+      photoNotice: 'Profile photo not imported. You can upload one manually.',
+      errorCode: 'CORRUPTED_FILE',
+      errorMessage:
+        'This file has a PDF signature even though its extension is text/Markdown. Please rename it to .pdf and re-upload.',
+    };
+  }
+
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  const text = decoder.decode(buffer);
+
+  return kind === 'md'
+    ? extractTextFromMarkdownContent(text, fileName)
+    : extractTextFromPlainTextContent(text, fileName);
+}

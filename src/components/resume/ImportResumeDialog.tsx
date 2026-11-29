@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useResumeStore } from '../../lib/resume/store';
 import { extractResumeFile } from '../../lib/resume/import/docx-extractor';
+import { extractFromPastedText } from '../../lib/resume/import/text-extractor';
 import {
   parseExtractedResume,
   ParsedResumeImport,
@@ -15,12 +16,14 @@ import {
   Upload,
   FileText,
   FileSpreadsheet,
+  FileCode2,
   X,
   Loader2,
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
   RotateCcw,
+  ClipboardPaste,
 } from 'lucide-react';
 
 interface ImportResumeDialogProps {
@@ -36,6 +39,8 @@ type ImportStepState =
   | 'complete'
   | 'error';
 
+type ReadyInputMode = 'file' | 'paste';
+
 export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
   isOpen,
   onClose,
@@ -46,8 +51,12 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [step, setStep] = useState<ImportStepState>('ready');
+  const [inputMode, setInputMode] = useState<ReadyInputMode>('file');
+  const [pastedText, setPastedText] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
+  const [progressStage, setProgressStage] = useState<'reading' | 'ocr' | 'parsing'>('reading');
+  const [progressMessage, setProgressMessage] = useState('');
   const [parsedResult, setParsedResult] = useState<ParsedResumeImport | null>(
     null
   );
@@ -61,6 +70,8 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
     setStep('ready');
     setIsDragging(false);
     setSelectedFileName('');
+    setProgressStage('reading');
+    setProgressMessage('');
     setParsedResult(null);
     setErrorMessage('');
     if (fileInputRef.current) {
@@ -69,20 +80,15 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
   };
 
   const handleClose = () => {
+    setInputMode('file');
+    setPastedText('');
     resetDialogState();
     onClose();
   };
 
-  const processFile = async (file: File) => {
-    setSelectedFileName(file.name);
-    setErrorMessage('');
-    setStep('reading');
-
-    // Allow React to paint the "Reading document" state before CPU-intensive parsing
-    await new Promise((r) => setTimeout(r, 80));
-
-    const extraction = await extractResumeFile(file);
-
+  const finalizeExtractionToReview = async (
+    extraction: Awaited<ReturnType<typeof extractResumeFile>>
+  ) => {
     if (!extraction.success) {
       setErrorMessage(
         extraction.errorMessage ||
@@ -93,26 +99,30 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
     }
 
     setStep('extracting');
-    await new Promise((r) => setTimeout(r, 80));
+    setProgressStage('parsing');
+    setProgressMessage('Mapping contact details, sections, and dates...');
+    await new Promise((r) => setTimeout(r, 60));
 
     const parsed = parseExtractedResume(extraction);
 
-    // Check if literally nothing usable was found
     const hasAnyField =
       Boolean(
         parsed.data.personal.fullName ||
           parsed.data.personal.email ||
           parsed.data.personal.phone ||
-          parsed.data.summary
+          parsed.data.summary ||
+          (parsed.data.personal.customLinks?.length || 0) > 0
       ) ||
       parsed.data.experience.length > 0 ||
       parsed.data.education.length > 0 ||
       parsed.data.skills.length > 0 ||
-      parsed.data.languages.length > 0;
+      parsed.data.languages.length > 0 ||
+      parsed.data.projects.length > 0 ||
+      parsed.data.certifications.length > 0;
 
     if (!hasAnyField && parsed.rawText.trim().length < 25) {
       setErrorMessage(
-        'No recognizable resume text or fields could be extracted from this file. Please upload a text-based PDF or Word (.docx) resume.'
+        'No recognizable resume text or fields could be extracted. Please try another PDF, Word (.docx), Markdown (.md), or Text (.txt) resume.'
       );
       setStep('error');
       return;
@@ -120,6 +130,48 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
 
     setParsedResult(parsed);
     setStep('reviewing');
+  };
+
+  const processFile = async (file: File) => {
+    setSelectedFileName(file.name);
+    setErrorMessage('');
+    setStep('reading');
+    setProgressStage('reading');
+    setProgressMessage(`Reading document "${file.name}"...`);
+
+    // Allow React to paint the "Reading document" state before CPU-intensive parsing
+    await new Promise((r) => setTimeout(r, 60));
+
+    const extraction = await extractResumeFile(file, {
+      onProgress: (prog) => {
+        setProgressStage(prog.stage);
+        setProgressMessage(prog.message);
+      },
+    });
+
+    await finalizeExtractionToReview(extraction);
+  };
+
+  const handleProcessPastedText = async () => {
+    const trimmed = pastedText.trim();
+    if (trimmed.length < 20) {
+      setSelectedFileName('Pasted Resume');
+      setErrorMessage(
+        'Please paste your resume text or Markdown content (at least a few lines) before parsing.'
+      );
+      setStep('error');
+      return;
+    }
+
+    setSelectedFileName('Pasted Resume');
+    setErrorMessage('');
+    setStep('reading');
+    setProgressStage('reading');
+    setProgressMessage('Analyzing pasted resume text...');
+
+    await new Promise((r) => setTimeout(r, 50));
+    const extraction = extractFromPastedText(trimmed);
+    await finalizeExtractionToReview(extraction);
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,7 +212,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
       aria-modal="true"
       aria-labelledby="import-resume-dialog-title"
       data-testid="import-resume-dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/65"
     >
       <div
         className={`w-full bg-white rounded-2xl border border-slate-200 shadow-xl flex flex-col overflow-hidden ${
@@ -182,8 +234,8 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {step === 'reviewing'
-                ? 'Verify extracted fields, make any adjustments, and confirm to populate your resume editor.'
-                : 'Upload a text-based PDF or Word (.docx) resume to auto-fill the editor.'}
+                ? 'Verify extracted fields, make any adjustments, and confirm to populate your new resume.'
+                : 'Upload PDF (text or image/scanned), Word (.docx), Markdown (.md), or Text (.txt) to auto-fill.'}
             </p>
           </div>
 
@@ -197,89 +249,175 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
           </button>
         </div>
 
-        {/* Step 1: Ready to Upload */}
+        {/* Step 1: Ready to Upload or Paste */}
         {step === 'ready' && (
           <div className="p-6 space-y-5 overflow-y-auto">
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept=".pdf,.docx,.md,.markdown,.txt,.text,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain"
               onChange={handleFileInputChange}
               data-testid="import-file-input"
               className="sr-only"
             />
 
-            {/* Drag and Drop Area */}
+            {/* Input Method Switcher */}
             <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setIsDragging(true);
-              }}
-              onDragLeave={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setIsDragging(false);
-              }}
-              onDrop={handleDrop}
-              className={`p-8 rounded-xl border-2 border-dashed text-center transition-colors space-y-4 ${
-                isDragging
-                  ? 'border-indigo-600 bg-indigo-50/50'
-                  : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-slate-50'
-              }`}
+              role="tablist"
+              aria-label="Import input method"
+              className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200"
             >
-              <div className="flex items-center justify-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-red-600">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-indigo-600">
-                  <Upload className="w-5 h-5" />
-                </div>
-                <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-blue-600">
-                  <FileSpreadsheet className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <p className="text-sm font-bold text-slate-900">
-                  Drag and drop your resume here
-                </p>
-                <p className="text-xs text-slate-500">
-                  Supports <span className="font-semibold text-slate-700">PDF (.pdf)</span> and{' '}
-                  <span className="font-semibold text-slate-700">Microsoft Word (.docx)</span> · Maximum file size <span className="font-mono tabular-nums font-semibold text-slate-700">10 MB</span>
-                </p>
-              </div>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  data-testid="browse-resume-files-button"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors cursor-pointer"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>Browse Files</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === 'file'}
+                data-testid="import-tab-upload-file"
+                onClick={() => setInputMode('file')}
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                  inputMode === 'file'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Upload File</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === 'paste'}
+                data-testid="import-tab-paste-text"
+                onClick={() => setInputMode('paste')}
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                  inputMode === 'paste'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ClipboardPaste className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Paste Text / Markdown</span>
+              </button>
             </div>
+
+            {inputMode === 'file' ? (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragging(false);
+                }}
+                onDrop={handleDrop}
+                className={`p-8 rounded-xl border-2 border-dashed text-center transition-colors space-y-4 ${
+                  isDragging
+                    ? 'border-indigo-600 bg-indigo-50/50'
+                    : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2.5">
+                  <div
+                    title="PDF (.pdf)"
+                    className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-red-600"
+                  >
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div
+                    title="Word (.docx)"
+                    className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-blue-600"
+                  >
+                    <FileSpreadsheet className="w-5 h-5" />
+                  </div>
+                  <div
+                    title="Markdown (.md) & Text (.txt)"
+                    className="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-emerald-600"
+                  >
+                    <FileCode2 className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-sm font-bold text-slate-900">
+                    Drag and drop your resume here
+                  </p>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Supports{' '}
+                    <span className="font-semibold text-slate-700">PDF (.pdf)</span>,{' '}
+                    <span className="font-semibold text-slate-700">Word (.docx)</span>,{' '}
+                    <span className="font-semibold text-slate-700">Markdown (.md)</span>, and{' '}
+                    <span className="font-semibold text-slate-700">Text (.txt)</span> · Max{' '}
+                    <span className="font-mono tabular-nums font-semibold text-slate-700">
+                      10 MB
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-indigo-700 font-medium">
+                    Scanned or image-only PDFs are automatically read with local browser OCR.
+                  </p>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    data-testid="browse-resume-files-button"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Browse Files</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <label
+                  htmlFor="paste-resume-textarea"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Paste your existing resume in Markdown or plain text:
+                </label>
+                <textarea
+                  id="paste-resume-textarea"
+                  data-testid="paste-resume-textarea"
+                  rows={9}
+                  value={pastedText}
+                  onChange={(e) => setPastedText(e.target.value)}
+                  placeholder={`# Jane Doe\nSenior Product Engineer | jane@example.com | +1 555 234 5678 | Austin, TX\nGitHub: https://github.com/janedoe\n\n## Experience\nStaff Engineer | Acme Cloud | 2022 - Present\n- Built high-throughput data pipelines...`}
+                  className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200 rounded-xl bg-slate-50/70 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 focus:bg-white"
+                />
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => void handleProcessPastedText()}
+                    data-testid="parse-pasted-resume-button"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors cursor-pointer"
+                  >
+                    <ClipboardPaste className="w-4 h-4" />
+                    <span>Parse &amp; Review Resume</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Privacy & Local Processing Notice */}
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="text-xs text-slate-600 space-y-1">
                 <p className="font-semibold text-slate-800">
-                  100% Browser-Side Processing & Local Privacy
+                  100% Browser-Side Processing &amp; Local Privacy
                 </p>
                 <p>
-                  Your resume file is parsed directly inside your browser and is never uploaded to any external server or third-party AI service. Confirmed personal information is saved locally in your browser storage.
+                  Your resume is parsed directly inside your browser (including local OCR for scanned/image PDFs) and is never sent to any third-party AI API. Confirmed fields are saved locally in your browser storage.
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Step 2 & 3: Reading Document / Extracting Information */}
+        {/* Step 2 & 3: Reading Document / OCR / Extracting Information */}
         {(step === 'reading' || step === 'extracting') && (
           <div
             data-testid="import-loading-state"
@@ -288,14 +426,17 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mx-auto" />
             <div className="space-y-1">
               <p className="text-sm font-bold text-slate-900">
-                {step === 'reading'
-                  ? `Reading document "${selectedFileName}"...`
-                  : 'Extracting resume sections and normalizing dates...'}
+                {progressStage === 'ocr'
+                  ? `Scanning "${selectedFileName}" with Local OCR...`
+                  : step === 'reading'
+                    ? `Reading document "${selectedFileName}"...`
+                    : 'Extracting resume sections and normalizing dates...'}
               </p>
               <p className="text-xs text-slate-500">
-                {step === 'reading'
-                  ? 'Reconstructing page text and reading order locally in your browser.'
-                  : 'Mapping contact details, work history, education, skills, and languages.'}
+                {progressMessage ||
+                  (step === 'reading'
+                    ? 'Reconstructing page text and reading order locally in your browser.'
+                    : 'Mapping contact details, links, work history, education, skills, and languages.')}
               </p>
             </div>
           </div>
@@ -319,7 +460,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
               Import Complete!
             </p>
             <p className="text-xs text-slate-500">
-              Populating your resume editor and updating the live preview...
+              Populating your new resume editor and updating the live preview...
             </p>
           </div>
         )}
@@ -357,7 +498,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Try Another File</span>
+                <span>Try Again</span>
               </button>
             </div>
           </div>

@@ -154,7 +154,7 @@ export function applyReplaceResume(
       visible:
         currentResume.selectedTemplate === 'minimal'
           ? false
-          : currentResume.photoSettings.visible,
+          : Boolean(imported.personal.photo),
     },
     sectionOrder: currentResume.sectionOrder,
   };

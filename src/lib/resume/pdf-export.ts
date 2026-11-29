@@ -1,13 +1,180 @@
 /**
  * Dedicated reusable PDF export engine using html2canvas-pro and jsPDF.
  * Captures the actual rendered unscaled A4 ResumeDocument element
- * with deterministic A4 page break handling so blocks are not sliced mid-line.
+ * with deterministic A4 page break handling so blocks are not sliced mid-line,
+ * and embeds an invisible selectable text layer + hyperlinks for ATS & re-import support.
  */
 
 export const A4_WIDTH_MM = 210;
 export const A4_HEIGHT_MM = 297;
 export const A4_WIDTH_PX = 794; // 210mm at 96 DPI
 export const A4_HEIGHT_PX = 1123; // 297mm at 96 DPI
+
+interface VisualTextRun {
+  text: string;
+  leftPx: number;
+  topPx: number;
+  heightPx: number;
+  fontSizePx: number;
+}
+
+interface VisualLinkBox {
+  url: string;
+  leftPx: number;
+  topPx: number;
+  widthPx: number;
+  heightPx: number;
+}
+
+function normalizePdfTextEncoding(input: string): string {
+  return input
+    .replace(/\u00A0/g, ' ')
+    .replace(/[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB▪▫●◦‣⁃]/g, '-')
+    .replace(/[—–]/g, '-')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^\x20-\xFF]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function collectVisualTextRunsAndLinks(container: HTMLElement): {
+  textRuns: VisualTextRun[];
+  linkBoxes: VisualLinkBox[];
+} {
+  const textRuns: VisualTextRun[] = [];
+  const linkBoxes: VisualLinkBox[] = [];
+
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return { textRuns, linkBoxes };
+  }
+
+  const containerRect = container.getBoundingClientRect();
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+
+  let currentNode = walker.nextNode();
+  while (currentNode) {
+    const textNode = currentNode as Text;
+    currentNode = walker.nextNode();
+
+    const rawValue = textNode.nodeValue || '';
+    if (!rawValue.trim()) continue;
+
+    const parentEl = textNode.parentElement;
+    if (!parentEl) continue;
+    if (parentEl.closest('svg, style, script, noscript')) continue;
+
+    const computed = window.getComputedStyle(parentEl);
+    if (
+      computed.display === 'none' ||
+      computed.visibility === 'hidden' ||
+      computed.opacity === '0'
+    ) {
+      continue;
+    }
+
+    const fontSizePx = parseFloat(computed.fontSize) || 11;
+    const isUppercase = computed.textTransform === 'uppercase';
+    const formatChunk = (chunk: string) =>
+      normalizePdfTextEncoding(isUppercase ? chunk.toUpperCase() : chunk);
+
+    try {
+      range.selectNodeContents(textNode);
+      const clientRects = Array.from(range.getClientRects()).filter(
+        (r) => r.width > 0.5 && r.height > 0.5
+      );
+      if (clientRects.length === 0) continue;
+
+      if (clientRects.length === 1) {
+        const cleaned = formatChunk(rawValue);
+        if (cleaned) {
+          const rect = clientRects[0];
+          textRuns.push({
+            text: cleaned,
+            leftPx: rect.left - containerRect.left,
+            topPx: rect.top - containerRect.top,
+            heightPx: rect.height || fontSizePx * 1.2,
+            fontSizePx,
+          });
+        }
+        continue;
+      }
+
+      // Wrapped text node: group word bounding boxes by visual line
+      const wordRegex = /\S+/g;
+      let match: RegExpExecArray | null;
+      let lineWords: string[] = [];
+      let lineLeft = 0;
+      let lineTop = 0;
+      let lineHeight = fontSizePx * 1.2;
+
+      const flushLine = () => {
+        if (lineWords.length === 0) return;
+        const joined = formatChunk(lineWords.join(' '));
+        if (joined) {
+          textRuns.push({
+            text: joined,
+            leftPx: lineLeft,
+            topPx: lineTop,
+            heightPx: lineHeight,
+            fontSizePx,
+          });
+        }
+        lineWords = [];
+      };
+
+      while ((match = wordRegex.exec(rawValue)) !== null) {
+        range.setStart(textNode, match.index);
+        range.setEnd(textNode, match.index + match[0].length);
+        const wordRect = range.getBoundingClientRect();
+        if (wordRect.width <= 0 || wordRect.height <= 0) continue;
+
+        const wLeft = wordRect.left - containerRect.left;
+        const wTop = wordRect.top - containerRect.top;
+        const wHeight = wordRect.height || fontSizePx * 1.2;
+
+        if (
+          lineWords.length === 0 ||
+          Math.abs(wTop - lineTop) <= Math.max(4, wHeight * 0.45)
+        ) {
+          if (lineWords.length === 0) {
+            lineLeft = wLeft;
+            lineTop = wTop;
+            lineHeight = wHeight;
+          }
+          lineWords.push(match[0]);
+        } else {
+          flushLine();
+          lineLeft = wLeft;
+          lineTop = wTop;
+          lineHeight = wHeight;
+          lineWords = [match[0]];
+        }
+      }
+      flushLine();
+    } catch {
+      // Ignore DOM range edge errors on transient nodes
+    }
+  }
+
+  const anchors = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href]'));
+  for (const anchor of anchors) {
+    const href = anchor.getAttribute('href') || '';
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) continue;
+    const rect = anchor.getBoundingClientRect();
+    if (rect.width <= 1 || rect.height <= 1) continue;
+    linkBoxes.push({
+      url: anchor.href || href,
+      leftPx: rect.left - containerRect.left,
+      topPx: rect.top - containerRect.top,
+      widthPx: rect.width,
+      heightPx: rect.height,
+    });
+  }
+
+  return { textRuns, linkBoxes };
+}
 
 export function buildCandidateFilename(fullName: string): string {
   const cleaned = (fullName || 'Candidate')
@@ -133,6 +300,10 @@ export async function exportResumeToPdf(
 
   let measuredHeight = A4_HEIGHT_PX;
   let slices: Array<{ topPx: number; heightPx: number }> = [];
+  let visualTextLayer: { textRuns: VisualTextRun[]; linkBoxes: VisualLinkBox[] } = {
+    textRuns: [],
+    linkBoxes: [],
+  };
   let fullCanvas: HTMLCanvasElement;
 
   try {
@@ -144,6 +315,7 @@ export async function exportResumeToPdf(
     const scale = 2; // Crisp 2x retina capture
 
     slices = computePageSlices(exportElement, measuredHeight);
+    visualTextLayer = collectVisualTextRunsAndLinks(exportElement);
 
     fullCanvas = await html2canvas(exportElement, {
       scale,
@@ -216,6 +388,9 @@ export async function exportResumeToPdf(
     }
   }
 
+  const pxToMmX = A4_WIDTH_MM / A4_WIDTH_PX;
+  const pxToMmY = A4_HEIGHT_MM / A4_HEIGHT_PX;
+
   for (let i = 0; i < slices.length; i++) {
     if (i > 0) {
       pdf.addPage('a4', 'portrait');
@@ -267,6 +442,33 @@ export async function exportResumeToPdf(
 
     const pageDataUrl = pageCanvas.toDataURL('image/jpeg', 0.95);
     pdf.addImage(pageDataUrl, 'JPEG', 0, 0, A4_WIDTH_MM, A4_HEIGHT_MM, undefined, 'FAST');
+
+    // Overlay an invisible selectable text layer + clickable hyperlinks for ATS & instant re-import
+    pdf.setFont('helvetica', 'normal');
+    for (const run of visualTextLayer.textRuns) {
+      if (run.topPx < slice.topPx - 4 || run.topPx >= slice.topPx + slice.heightPx - 4) {
+        continue;
+      }
+      const xMm = Math.max(0, run.leftPx * pxToMmX);
+      const yMm = Math.max(
+        2,
+        (run.topPx - slice.topPx + run.heightPx * 0.78) * pxToMmY
+      );
+      const fontSizePt = Math.max(6, Math.min(28, run.fontSizePx * 0.75));
+      pdf.setFontSize(fontSizePt);
+      pdf.text(run.text, xMm, yMm, { renderingMode: 'invisible' });
+    }
+
+    for (const link of visualTextLayer.linkBoxes) {
+      if (link.topPx < slice.topPx - 4 || link.topPx >= slice.topPx + slice.heightPx - 4) {
+        continue;
+      }
+      const xMm = Math.max(0, link.leftPx * pxToMmX);
+      const yMm = Math.max(0, (link.topPx - slice.topPx) * pxToMmY);
+      const wMm = Math.max(2, link.widthPx * pxToMmX);
+      const hMm = Math.max(2, link.heightPx * pxToMmY);
+      pdf.link(xMm, yMm, wMm, hMm, { url: link.url });
+    }
   }
 
   const filename = buildCandidateFilename(candidateName);

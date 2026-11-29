@@ -14,7 +14,14 @@ import {
   normalizeDateRange,
   normalizeSingleDate,
 } from './date-normalizer';
-import { ExtractedDocumentResult } from './pdf-extractor';
+import {
+  ExtractedDocumentResult,
+  SupportedImportFileType,
+} from './pdf-extractor';
+import {
+  detectSocialPlatform,
+  getSocialPlatformMeta,
+} from '../social-links';
 
 export interface ImportDiagnostics {
   missingFields: string[];
@@ -32,7 +39,8 @@ export interface ParsedResumeImport {
   diagnostics: ImportDiagnostics;
   rawText: string;
   fileName: string;
-  fileType: 'pdf' | 'docx';
+  fileType: SupportedImportFileType;
+  usedOcr?: boolean;
 }
 
 type SectionKey =
@@ -45,11 +53,16 @@ type SectionKey =
   | 'projects'
   | 'certifications';
 
-const SECTION_HEADING_PATTERNS: Array<{ key: Exclude<SectionKey, 'header'>; regex: RegExp }> = [
+const SECTION_HEADING_PATTERNS: Array<{ key: SectionKey; regex: RegExp }> = [
+  {
+    key: 'header',
+    regex:
+      /^(?:contact|contact\s+(?:info|information|details)|personal\s+(?:info|information|details)|get\s+in\s+touch|links\s*(?:&|and)?\s*socials?|socials?)$/i,
+  },
   {
     key: 'summary',
     regex:
-      /^(?:professional\s+summary|executive\s+summary|summary\s+of\s+qualifications|summary|professional\s+profile|career\s+profile|profile|about\s+me|about|career\s+objective|objective|personal\s+statement|overview)$/i,
+      /^(?:professional\s+summary|executive\s+summary|summary\s+of\s+qualifications|summary|professional\s+profile|career\s+profile|profile|about\s+me|about|career\s+objective|objective|personal\s+statement|overview|career\s+summary)$/i,
   },
   {
     key: 'experience',
@@ -64,7 +77,7 @@ const SECTION_HEADING_PATTERNS: Array<{ key: Exclude<SectionKey, 'header'>; rege
   {
     key: 'skills',
     regex:
-      /^(?:skills|technical\s+skills|core\s+competencies|key\s+skills|skills\s*(?:&|and)\s*expertise|areas\s+of\s+expertise|competencies|tools\s*(?:&|and)\s*technologies|professional\s+skills|core\s+skills|technical\s+proficiencies)$/i,
+      /^(?:skills|technical\s+skills|core\s+competencies|key\s+skills|skills\s*(?:&|and)\s*expertise|areas\s+of\s+expertise|competencies|tools\s*(?:&|and)\s*technologies|professional\s+skills|core\s+skills|technical\s+proficiencies|tech\s+stack)$/i,
   },
   {
     key: 'languages',
@@ -152,7 +165,7 @@ function createImportId(prefix: string): string {
 /**
  * Checks if a line is a resume section heading.
  */
-export function detectSectionHeading(rawLine: string): Exclude<SectionKey, 'header'> | null {
+export function detectSectionHeading(rawLine: string): SectionKey | null {
   const trimmed = rawLine.trim();
   if (!trimmed || trimmed.startsWith('•')) return null;
 
@@ -250,8 +263,23 @@ function looksLikeLocation(text: string): boolean {
   return false;
 }
 
+const SOCIAL_LINK_PLATFORMS = new Set([
+  'github',
+  'gitlab',
+  'twitter',
+  'youtube',
+  'dribbble',
+  'behance',
+  'medium',
+  'instagram',
+  'facebook',
+  'stackoverflow',
+  'kaggle',
+]);
+
 /**
- * Layer 1: Extract structured Personal Information from header lines and full text fallback.
+ * Layer 1: Extract structured Personal Information (including custom social links)
+ * from header lines and full text fallback.
  */
 function parsePersonalAndHeader(
   headerLines: string[],
@@ -267,6 +295,7 @@ function parsePersonalAndHeader(
     linkedin: '',
     website: '',
     photo: '',
+    customLinks: [],
   };
 
   const combinedHeader = headerLines.join('\n');
@@ -274,14 +303,26 @@ function parsePersonalAndHeader(
 
   // 1. Email
   const emailRegex = /\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/;
-  const emailMatch = emailRegex.exec(combinedHeader) || emailRegex.exec(fullText);
+  const normalizeEmailSpaces = (txt: string) =>
+    txt
+      .replace(
+        /([a-zA-Z0-9_%+-])\.\s+([a-zA-Z0-9._%+-]*@[a-zA-Z0-9.-]+\.[a-z]{2,})/g,
+        '$1.$2'
+      )
+      .replace(
+        /([a-zA-Z0-9._%+-]+)\s*@\s*([a-zA-Z0-9.-]+\.[a-z]{2,})/g,
+        '$1@$2'
+      );
+  const emailMatch =
+    emailRegex.exec(normalizeEmailSpaces(combinedHeader)) ||
+    emailRegex.exec(normalizeEmailSpaces(fullText));
   if (emailMatch) {
     personal.email = emailMatch[1].trim();
   }
 
   // 2. LinkedIn URL
   const linkedinRegex =
-    /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+\/?/i;
+    /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_.-]+\/?/i;
   const linkedinFromText =
     linkedinRegex.exec(combinedHeader) || linkedinRegex.exec(fullText);
   if (linkedinFromText) {
@@ -300,13 +341,12 @@ function parsePersonalAndHeader(
   // 3. Phone Number (avoid matching year ranges like 2018 - 2022)
   const phoneCandidateRegex =
     /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{2,4}[\s.-])\d{3,4}[\s.-]?\d{3,4}\b/g;
-  const searchPool = [...headerLines, ...allLines.slice(0, 15)];
+  const searchPool = [...headerLines, ...allLines.slice(0, 20)];
   for (const line of searchPool) {
     const matches = line.match(phoneCandidateRegex);
     if (!matches) continue;
     for (const candidate of matches) {
       const trimmed = candidate.trim();
-      // Reject year ranges like "2018 - 2021"
       if (/^(?:19|20)\d{2}\s*[-–—.]\s*(?:19|20)\d{2}$/.test(trimmed)) continue;
       const digitsOnly = trimmed.replace(/\D/g, '');
       if (digitsOnly.length >= 8 && digitsOnly.length <= 15) {
@@ -317,17 +357,29 @@ function parsePersonalAndHeader(
     if (personal.phone) break;
   }
 
-  // 4. Website / Portfolio URL
+  // 4. Website / Portfolio URL & Custom Social Links
   const urlRegex =
-    /\b(?:https?:\/\/)?(?:www\.)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?:\/[^\s|,;)]*)?)\b/gi;
-  const urlLines = [...headerLines, ...extractedLinks];
-  for (const line of urlLines) {
+    /\b(?:https?:\/\/)?(?:www\.)?([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?:\/[^\s|,;)>\]"']*)?)\b/gi;
+  const discoveredUrls: Array<{ url: string; labelHint: string }> = [];
+  const seenUrlKeys = new Set<string>();
+  const urlSegments: string[] = [];
+  for (const rawLine of [...headerLines, ...extractedLinks]) {
+    const parts = rawLine.split(/\s*(?:\||•|·)\s*/);
+    for (const part of parts) {
+      if (part.trim()) urlSegments.push(part.trim());
+    }
+  }
+
+  for (const line of urlSegments) {
+    const labelHintMatch = /^([A-Za-z0-9\s/&+-]{2,24})\s*:\s*/.exec(line);
+    const rawHint = labelHintMatch ? labelHintMatch[1].trim() : '';
+    const lineLabelHint = /^https?$/i.test(rawHint) ? '' : rawHint;
+
     let match: RegExpExecArray | null;
     urlRegex.lastIndex = 0;
     while ((match = urlRegex.exec(line)) !== null) {
       const fullMatch = match[0];
       const domainPart = match[1].toLowerCase();
-      // Ignore email addresses (both before and after @), linkedin, and common file extensions
       const charBefore = match.index > 0 ? line[match.index - 1] : '';
       const charAfter = line[match.index + fullMatch.length] || '';
       if (charBefore === '@' || charAfter === '@') continue;
@@ -338,24 +390,63 @@ function parsePersonalAndHeader(
         domainPart.includes('outlook.com') ||
         domainPart.includes('hotmail.com') ||
         domainPart.includes('example.com') ||
-        /\.(pdf|docx|doc|png|jpg)$/i.test(domainPart)
+        /\.(pdf|docx|doc|png|jpg|jpeg|webp|md|txt)$/i.test(domainPart)
       ) {
         continue;
       }
-      // Ensure the TLD is a real domain TLD (at least 2 letters, not e.g. "B.Sc")
       const tldMatch = /\.([a-zA-Z]{2,12})(?:\/|$)/.exec(domainPart);
       if (!tldMatch) continue;
       const tld = tldMatch[1].toLowerCase();
-      if (['sc', 'ba', 'bs', 'ms', 'ma', 'ph', 'dr', 'mr', 'st'].includes(tld) && domainPart.length < 8) {
+      if (
+        ['sc', 'ba', 'bs', 'ms', 'ma', 'ph', 'dr', 'mr', 'st'].includes(tld) &&
+        domainPart.length < 8
+      ) {
         continue;
       }
 
-      personal.website = fullMatch
+      const normalizedUrl = fullMatch
         .replace(/^https?:\/\/(www\.)?/i, '')
+        .replace(/[.,;]+$/, '')
         .replace(/\/$/, '');
-      break;
+      const key = normalizedUrl.toLowerCase();
+      if (!seenUrlKeys.has(key)) {
+        seenUrlKeys.add(key);
+        discoveredUrls.push({ url: normalizedUrl, labelHint: lineLabelHint });
+      }
     }
-    if (personal.website) break;
+  }
+
+  for (const item of discoveredUrls) {
+    const platform = detectSocialPlatform(item.labelHint, item.url);
+    if (platform === 'linkedin') {
+      if (!personal.linkedin) personal.linkedin = item.url;
+      continue;
+    }
+
+    if (SOCIAL_LINK_PLATFORMS.has(platform)) {
+      const meta = getSocialPlatformMeta(platform);
+      personal.customLinks = personal.customLinks || [];
+      personal.customLinks.push({
+        id: createImportId('link'),
+        label: item.labelHint || meta.displayName,
+        url: item.url,
+      });
+      continue;
+    }
+
+    if (!personal.website) {
+      personal.website = item.url;
+    } else {
+      const meta = getSocialPlatformMeta(platform);
+      personal.customLinks = personal.customLinks || [];
+      personal.customLinks.push({
+        id: createImportId('link'),
+        label:
+          item.labelHint ||
+          (platform === 'portfolio' ? 'Portfolio' : meta.displayName),
+        url: item.url,
+      });
+    }
   }
 
   // 5. Analyze header lines for Name, Job Title, Location, and any inline summary paragraph
@@ -365,6 +456,37 @@ function parsePersonalAndHeader(
   for (const rawLine of headerLines) {
     const cleanedLine = rawLine.replace(/^•\s*/, '').trim();
     if (!cleanedLine) continue;
+
+    // Skip literal section divider words like "CONTACT" inside header
+    if (
+      /^(?:contact|contact\s+(?:info|information|details)|personal\s+(?:info|information|details)|links|socials?)$/i.test(
+        cleanedLine
+      )
+    ) {
+      continue;
+    }
+
+    // Handle explicit labeled fields such as "Name: Ayesha Khan" or "Role: Product Designer"
+    const explicitLabel =
+      /^(full\s*name|name|job\s*title|title|role|position|city|location|address)\s*:\s*(.+)$/i.exec(
+        cleanedLine
+      );
+    if (explicitLabel) {
+      const labelKey = explicitLabel[1].toLowerCase();
+      const labelVal = explicitLabel[2].trim();
+      if (/name/.test(labelKey) && !personal.fullName) {
+        personal.fullName = labelVal;
+        continue;
+      }
+      if (/(title|role|position)/.test(labelKey) && !personal.jobTitle) {
+        personal.jobTitle = labelVal;
+        continue;
+      }
+      if (/(city|location|address)/.test(labelKey) && !personal.location) {
+        personal.location = labelVal;
+        continue;
+      }
+    }
 
     // If a header line is a long paragraph (> 90 chars), treat it as an untitled summary paragraph
     if (
@@ -377,22 +499,35 @@ function parsePersonalAndHeader(
       continue;
     }
 
-    // Split line by common contact separators (|, •, ·, —)
+    // Split line by common contact separators (|, •, ·)
     const segments = cleanedLine
       .split(/\s*(?:\||•|·)\s*/)
       .map((s) => s.trim())
       .filter(Boolean);
 
     for (const seg of segments) {
-      // Skip segments that are just email, phone, linkedin, or website
       if (personal.email && seg.includes(personal.email)) continue;
       if (personal.phone && seg.includes(personal.phone)) continue;
       if (/linkedin\.com/i.test(seg)) continue;
-      if (personal.website && seg.toLowerCase().includes(personal.website.toLowerCase())) {
+      if (
+        personal.website &&
+        seg.toLowerCase().includes(personal.website.toLowerCase())
+      ) {
         continue;
       }
-      if (/^(?:email|phone|tel|mobile|linkedin|website|portfolio|location|address)\s*:/i.test(seg)) {
-        const val = seg.replace(/^[a-zA-Z\s]+:\s*/i, '').trim();
+      if (
+        (personal.customLinks || []).some((cl) =>
+          seg.toLowerCase().includes(cl.url.toLowerCase())
+        )
+      ) {
+        continue;
+      }
+      if (
+        /^(?:email|e-mail|phone|tel|mobile|linkedin|website|portfolio|github|gitlab|behance|dribbble|twitter|x|youtube|medium|kaggle|stackoverflow|location|address)\s*:/i.test(
+          seg
+        )
+      ) {
+        const val = seg.replace(/^[a-zA-Z\s/-]+:\s*/i, '').trim();
         if (!personal.location && looksLikeLocation(val)) {
           personal.location = val;
         }
@@ -414,9 +549,11 @@ function parsePersonalAndHeader(
       .replace(/\b(?:curriculum\s+vitae|resume|cv)\b/gi, '')
       .trim();
     if (!cleanToken) continue;
+    if (/^(?:contact|profile|about|links|socials?)$/i.test(cleanToken)) {
+      continue;
+    }
 
     if (!personal.fullName) {
-      // Name is typically 2-4 words, letters/spaces/hyphens/apostrophes, not a pure job title if another line exists
       const wordCount = cleanToken.split(/\s+/).length;
       if (
         wordCount >= 1 &&
@@ -1110,6 +1247,7 @@ export function parseExtractedResume(
     | 'fileType'
     | 'hasComplexLayout'
     | 'hasTables'
+    | 'usedOcr'
     | 'extractedLinks'
     | 'extractedPhotoDataUrl'
     | 'photoNotice'
@@ -1137,7 +1275,7 @@ export function parseExtractedResume(
     const detected = detectSectionHeading(line);
     if (detected) {
       currentSection = detected;
-      if (!recognizedSections.includes(detected)) {
+      if (detected !== 'header' && !recognizedSections.includes(detected)) {
         recognizedSections.push(detected);
       }
       continue;
@@ -1210,6 +1348,11 @@ export function parseExtractedResume(
   ];
 
   const layoutWarnings: string[] = [];
+  if (doc.usedOcr) {
+    layoutWarnings.push(
+      'Extracted using local browser OCR from an image-based PDF. Please verify spelling of names, emails, links, and dates.'
+    );
+  }
   if (doc.hasComplexLayout) {
     layoutWarnings.push(
       'Multi-column layout detected in the uploaded document. Please review extracted experience and education fields to verify reading order.'
@@ -1267,5 +1410,6 @@ export function parseExtractedResume(
     rawText: doc.rawText,
     fileName: doc.fileName,
     fileType: doc.fileType,
+    usedOcr: doc.usedOcr,
   };
 }

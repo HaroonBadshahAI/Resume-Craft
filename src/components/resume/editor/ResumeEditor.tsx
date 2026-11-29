@@ -157,7 +157,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ onOpenImport }) => {
                 Already have a resume? Upload it and redesign it in seconds.
               </p>
               <p className="text-[11px] text-slate-500">
-                Supports text-based PDF (.pdf) and Word (.docx) files · 100% browser-side privacy
+                Supports PDF (.pdf, including scanned/image PDFs), Word (.docx), Markdown (.md), and Text (.txt) · 100% browser-side
               </p>
             </div>
 

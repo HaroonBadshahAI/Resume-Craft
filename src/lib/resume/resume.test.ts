@@ -25,7 +25,15 @@ import {
   normalizeSingleDate,
   normalizeDateRange,
 } from './import/date-normalizer';
-import { extractTextFromPdfBuffer } from './import/pdf-extractor';
+import {
+  extractTextFromPdfBuffer,
+  reconstructOcrPageLines,
+} from './import/pdf-extractor';
+import {
+  extractTextFromMarkdownContent,
+  extractTextFromPlainTextContent,
+  extractTextFromTextOrMarkdownBuffer,
+} from './import/text-extractor';
 import {
   parseMammothHtmlToLines,
   extractTextFromDocxBuffer,
@@ -463,3 +471,133 @@ test('ResumeStore supports custom links and reordering of experience, education,
     'experience',
   ]);
 });
+
+test('Markdown and Plain Text extractors parse headings, links, custom social links, tables, and bullets accurately', () => {
+  const mdContent = `# Maya Lin
+**Staff Frontend Architect**
+maya.lin@cloudmail.dev | +1 415 555 0199 | San Francisco, CA
+[LinkedIn](https://linkedin.com/in/mayalin) | [GitHub](https://github.com/mayalin) | [Portfolio](https://mayalin.design)
+
+## Summary
+Frontend architect with **9+ years** of experience leading design systems and React performance initiatives.
+
+## Work Experience
+### Principal UI Engineer | Vercel Labs | 2022 - Present
+- Built zero-runtime design token compiler used across 40+ apps.
+- Reduced client hydration bundle by 34%.
+
+## Education
+- Master of Science in Human-Computer Interaction | Stanford University | 2014 - 2016
+
+## Skills
+| Core | Tools |
+| --- | --- |
+| TypeScript | React |
+| GraphQL | Figma |
+
+## Languages
+- English (Native)
+- Mandarin (Fluent)
+`;
+
+  const mdExtracted = extractTextFromMarkdownContent(mdContent, 'Maya_Lin.md');
+  assert.equal(mdExtracted.success, true);
+  assert.equal(mdExtracted.fileType, 'md');
+  assert.equal(mdExtracted.hasTables, true);
+
+  const mdParsed = parseExtractedResume(mdExtracted);
+  assert.equal(mdParsed.data.personal.fullName, 'Maya Lin');
+  assert.equal(mdParsed.data.personal.jobTitle, 'Staff Frontend Architect');
+  assert.equal(mdParsed.data.personal.email, 'maya.lin@cloudmail.dev');
+  assert.equal(mdParsed.data.personal.linkedin, 'linkedin.com/in/mayalin');
+  assert.equal(mdParsed.data.personal.website, 'mayalin.design');
+  assert.ok(
+    (mdParsed.data.personal.customLinks || []).some(
+      (l) => l.label === 'GitHub' && l.url === 'github.com/mayalin'
+    )
+  );
+  assert.equal(mdParsed.data.experience.length, 1);
+  assert.equal(mdParsed.data.experience[0].isCurrent, true);
+  assert.equal(mdParsed.data.skills.length, 4);
+  assert.equal(mdParsed.data.languages.length, 2);
+
+  // Plain Text resume with a CONTACT block after Experience
+  const txtContent = `Daniel Brooks
+DevOps Lead
+
+PROFESSIONAL SUMMARY
+Cloud reliability engineer automating multi-region AWS and Kubernetes clusters.
+
+EXPERIENCE
+Senior SRE | Orbit Systems | 2021 - Present
+* Cut incident recovery MTTR by 42% via automated runbooks.
+
+CONTACT
+Email: daniel.brooks@srehub.io
+Phone: +44 7700 900888
+City: London, UK
+GitHub: https://github.com/dbrooks
+`;
+  const txtExtracted = extractTextFromPlainTextContent(txtContent, 'Daniel.txt');
+  assert.equal(txtExtracted.success, true);
+  assert.equal(txtExtracted.fileType, 'txt');
+
+  const txtParsed = parseExtractedResume(txtExtracted);
+  assert.equal(txtParsed.data.personal.fullName, 'Daniel Brooks');
+  assert.equal(txtParsed.data.personal.email, 'daniel.brooks@srehub.io');
+  assert.equal(txtParsed.data.personal.location, 'London, UK');
+  assert.ok(
+    (txtParsed.data.personal.customLinks || []).some((l) =>
+      l.url.includes('github.com/dbrooks')
+    )
+  );
+
+  // Reject binary PDF signature masquerading as .txt
+  const fakeTxtBytes = new TextEncoder().encode('%PDF-1.7\n...');
+  const fakeRes = extractTextFromTextOrMarkdownBuffer(
+    fakeTxtBytes.buffer,
+    'renamed.txt',
+    'txt'
+  );
+  assert.equal(fakeRes.success, false);
+  assert.equal(fakeRes.errorCode, 'CORRUPTED_FILE');
+});
+
+test('reconstructOcrPageLines separates two-column OCR bounding boxes without mixing columns', () => {
+  // Simulate 2x scale A4 canvas (1588 x 2246): left sidebar x=40..420, right main x=540..1450
+  const words = [
+    // Left column top
+    { text: 'Ayesha', bbox: { x0: 50, y0: 100, x1: 160, y1: 130 }, confidence: 96 },
+    { text: 'Khan', bbox: { x0: 170, y0: 100, x1: 250, y1: 130 }, confidence: 96 },
+    { text: 'CONTACT', bbox: { x0: 50, y0: 190, x1: 160, y1: 212 }, confidence: 94 },
+    { text: 'Dubai,', bbox: { x0: 50, y0: 230, x1: 120, y1: 250 }, confidence: 95 },
+    { text: 'UAE', bbox: { x0: 128, y0: 230, x1: 180, y1: 250 }, confidence: 95 },
+    { text: 'CORE', bbox: { x0: 50, y0: 300, x1: 115, y1: 322 }, confidence: 95 },
+    { text: 'SKILLS', bbox: { x0: 125, y0: 300, x1: 210, y1: 322 }, confidence: 95 },
+    { text: 'SEO', bbox: { x0: 50, y0: 340, x1: 100, y1: 360 }, confidence: 95 },
+    { text: 'Google', bbox: { x0: 50, y0: 375, x1: 130, y1: 395 }, confidence: 95 },
+    { text: 'Ads', bbox: { x0: 138, y0: 375, x1: 185, y1: 395 }, confidence: 95 },
+    // Right column at overlapping Y coordinates!
+    { text: 'PROFESSIONAL', bbox: { x0: 560, y0: 100, x1: 760, y1: 125 }, confidence: 95 },
+    { text: 'SUMMARY', bbox: { x0: 770, y0: 100, x1: 900, y1: 125 }, confidence: 95 },
+    { text: 'Digital', bbox: { x0: 560, y0: 145, x1: 640, y1: 168 }, confidence: 95 },
+    { text: 'marketing', bbox: { x0: 650, y0: 145, x1: 770, y1: 168 }, confidence: 95 },
+    { text: 'leader.', bbox: { x0: 780, y0: 145, x1: 860, y1: 168 }, confidence: 95 },
+    { text: 'WORK', bbox: { x0: 560, y0: 230, x1: 640, y1: 252 }, confidence: 95 },
+    { text: 'EXPERIENCE', bbox: { x0: 650, y0: 230, x1: 810, y1: 252 }, confidence: 95 },
+    { text: 'Marketing', bbox: { x0: 560, y0: 270, x1: 690, y1: 292 }, confidence: 95 },
+    { text: 'Manager', bbox: { x0: 700, y0: 270, x1: 810, y1: 292 }, confidence: 95 },
+    { text: 'Acme', bbox: { x0: 560, y0: 310, x1: 630, y1: 330 }, confidence: 95 },
+    { text: '2022', bbox: { x0: 650, y0: 310, x1: 710, y1: 330 }, confidence: 95 },
+    { text: '-', bbox: { x0: 715, y0: 310, x1: 725, y1: 330 }, confidence: 95 },
+    { text: 'Present', bbox: { x0: 730, y0: 310, x1: 820, y1: 330 }, confidence: 95 },
+  ];
+
+  const { lines, isMultiColumn } = reconstructOcrPageLines(words, 1588, 2246, 2);
+  assert.equal(isMultiColumn, true);
+  // Left column line must NOT have PROFESSIONAL SUMMARY concatenated onto Ayesha Khan
+  assert.equal(lines[0], 'Ayesha Khan');
+  assert.ok(lines.includes('PROFESSIONAL SUMMARY'));
+  assert.ok(lines.includes('WORK EXPERIENCE'));
+});
+
