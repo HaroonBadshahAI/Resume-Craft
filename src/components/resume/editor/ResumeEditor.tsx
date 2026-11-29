@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
 import { useResumeStore } from '../../../lib/resume/store';
+import {
+  DEFAULT_SECTION_ORDER,
+  ReorderableSectionId,
+} from '../../../lib/resume/types';
 import { PersonalSection } from './PersonalSection';
 import { ExperienceSection } from './ExperienceSection';
 import { EducationSection } from './EducationSection';
 import { SkillsAndLanguagesSection } from './SkillsAndLanguagesSection';
 import { ProjectsAndCertificationsSection } from './ProjectsAndCertificationsSection';
-import { FileUp, CheckCircle2 } from 'lucide-react';
+import {
+  FileUp,
+  CheckCircle2,
+  GripVertical,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react';
 
 type EditorFilterTab =
   | 'all'
@@ -24,6 +34,12 @@ const SECTION_TABS: Array<{ id: EditorFilterTab; label: string }> = [
   { id: 'projects', label: 'Projects & Certs' },
 ];
 
+const REORDERABLE_SECTION_LABELS: Record<ReorderableSectionId, string> = {
+  experience: 'Work Experience',
+  education: 'Education',
+  projects: 'Projects & Certs',
+};
+
 interface ResumeEditorProps {
   onOpenImport?: () => void;
 }
@@ -33,6 +49,63 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ onOpenImport }) => {
   const recentlyImportedHighlight = useResumeStore(
     (s) => s.recentlyImportedHighlight
   );
+  const sectionOrder = useResumeStore(
+    (s) => s.resume.sectionOrder || DEFAULT_SECTION_ORDER
+  );
+  const reorderSections = useResumeStore((s) => s.reorderSections);
+
+  const [draggedSecIdx, setDraggedSecIdx] = useState<number | null>(null);
+  const [dragOverSecIdx, setDragOverSecIdx] = useState<number | null>(null);
+
+  const handleSectionDragStart = (
+    e: React.DragEvent<HTMLElement>,
+    index: number
+  ) => {
+    setDraggedSecIdx(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('application/x-resume-section', String(index));
+  };
+
+  const handleSectionDragOver = (
+    e: React.DragEvent<HTMLElement>,
+    index: number
+  ) => {
+    if (draggedSecIdx === null) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragOverSecIdx !== index) {
+      setDragOverSecIdx(index);
+    }
+  };
+
+  const handleSectionDrop = (
+    e: React.DragEvent<HTMLElement>,
+    targetIndex: number
+  ) => {
+    if (draggedSecIdx === null) return;
+    e.preventDefault();
+    if (draggedSecIdx !== targetIndex) {
+      reorderSections(draggedSecIdx, targetIndex);
+    }
+    setDraggedSecIdx(null);
+    setDragOverSecIdx(null);
+  };
+
+  const handleSectionDragEnd = () => {
+    setDraggedSecIdx(null);
+    setDragOverSecIdx(null);
+  };
+
+  const renderSectionById = (sectionId: ReorderableSectionId) => {
+    switch (sectionId) {
+      case 'experience':
+        return <ExperienceSection />;
+      case 'education':
+        return <EducationSection />;
+      case 'projects':
+        return <ProjectsAndCertificationsSection />;
+    }
+  };
 
   return (
     <div
@@ -100,6 +173,70 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ onOpenImport }) => {
           </div>
         )}
 
+        {/* Drag-and-Drop Section Order Bar (visible in All Sections view) */}
+        {activeSection === 'all' && (
+          <div
+            data-testid="section-reorder-bar"
+            className="p-3.5 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          >
+            <div className="text-xs font-semibold text-slate-700">
+              Reorder Sections (Drag & Drop):
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {sectionOrder.map((secId, idx) => {
+                const isDragging = draggedSecIdx === idx;
+                const isDragOver =
+                  dragOverSecIdx === idx && draggedSecIdx !== idx;
+                return (
+                  <div
+                    key={secId}
+                    data-testid={`section-order-pill-${secId}`}
+                    draggable
+                    onDragStart={(e) => handleSectionDragStart(e, idx)}
+                    onDragOver={(e) => handleSectionDragOver(e, idx)}
+                    onDrop={(e) => handleSectionDrop(e, idx)}
+                    onDragEnd={handleSectionDragEnd}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold select-none cursor-grab active:cursor-grabbing transition-all ${
+                      isDragging
+                        ? 'opacity-50 border-indigo-400 bg-indigo-50'
+                        : isDragOver
+                          ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-600/20 text-indigo-900'
+                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800'
+                    }`}
+                  >
+                    <GripVertical className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {idx + 1}. {REORDERABLE_SECTION_LABELS[secId]}
+                    </span>
+                    <div className="flex items-center gap-0.5 ml-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        data-testid={`move-section-left-${secId}`}
+                        onClick={() => reorderSections(idx, idx - 1)}
+                        aria-label={`Move ${REORDERABLE_SECTION_LABELS[secId]} earlier`}
+                        className="p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowLeft className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === sectionOrder.length - 1}
+                        data-testid={`move-section-right-${secId}`}
+                        onClick={() => reorderSections(idx, idx + 1)}
+                        aria-label={`Move ${REORDERABLE_SECTION_LABELS[secId]} later`}
+                        className="p-0.5 text-slate-400 hover:text-slate-800 disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Brief highlight banner when sections were just populated */}
         {recentlyImportedHighlight && (
           <div
@@ -123,21 +260,38 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ onOpenImport }) => {
           {(activeSection === 'all' || activeSection === 'personal') && (
             <PersonalSection />
           )}
-          {(activeSection === 'all' || activeSection === 'experience') && (
-            <ExperienceSection />
-          )}
-          {(activeSection === 'all' || activeSection === 'education') && (
-            <EducationSection />
-          )}
-          {(activeSection === 'all' || activeSection === 'skills') && (
-            <SkillsAndLanguagesSection />
-          )}
-          {(activeSection === 'all' || activeSection === 'projects') && (
-            <ProjectsAndCertificationsSection />
+
+          {activeSection === 'all' ? (
+            <>
+              {sectionOrder.map((secId, idx) => (
+                <div
+                  key={secId}
+                  data-testid={`editor-ordered-section-${secId}`}
+                  onDragOver={(e) => handleSectionDragOver(e, idx)}
+                  onDrop={(e) => handleSectionDrop(e, idx)}
+                  className={
+                    dragOverSecIdx === idx && draggedSecIdx !== idx
+                      ? 'ring-2 ring-indigo-600/30 rounded-xl'
+                      : ''
+                  }
+                >
+                  {renderSectionById(secId)}
+                </div>
+              ))}
+              <SkillsAndLanguagesSection />
+            </>
+          ) : (
+            <>
+              {activeSection === 'experience' && <ExperienceSection />}
+              {activeSection === 'education' && <EducationSection />}
+              {activeSection === 'skills' && <SkillsAndLanguagesSection />}
+              {activeSection === 'projects' && (
+                <ProjectsAndCertificationsSection />
+              )}
+            </>
           )}
         </div>
       </div>
     </div>
   );
 };
-

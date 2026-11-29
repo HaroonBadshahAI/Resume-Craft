@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useResumeStore } from '../../lib/resume/store';
 import { ResumeDocument } from './ResumeDocument';
-import { ATSScore } from './ATSScore';
+import { ATSReadiness } from './ATSReadiness';
 import { A4_WIDTH_PX, A4_HEIGHT_PX } from '../../lib/resume/pdf-export';
 import { TEMPLATE_DEFINITIONS, TemplateId } from '../../lib/resume/types';
 import { ZoomIn, ZoomOut, RotateCcw, FileText } from 'lucide-react';
@@ -68,9 +68,9 @@ export const ResumePreview: React.FC = () => {
       data-testid="resume-preview-panel"
       className="relative min-h-0 flex-1 flex flex-col bg-[#F1F5F9] overflow-hidden"
     >
-      {/* Top Bar Inside Preview Panel: ATS Score + Quick Template & Zoom Controls */}
+      {/* Top Bar Inside Preview Panel: ATS Readiness + Quick Template & Zoom Controls */}
       <div className="sticky top-0 z-10 p-4 pb-3 space-y-3 border-b border-slate-200/80 bg-[#F8FAFC] shrink-0">
-        <ATSScore />
+        <ATSReadiness />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Quick Template Switcher Pills */}

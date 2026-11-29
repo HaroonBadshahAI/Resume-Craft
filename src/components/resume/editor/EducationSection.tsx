@@ -1,14 +1,60 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useResumeStore } from '../../../lib/resume/store';
 import { formatDateRange } from '../../../lib/resume/sample-data';
 import { ResumeDateInput } from './ResumeDateInput';
-import { Plus, Trash2, GraduationCap } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  GraduationCap,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
 
 export const EducationSection: React.FC = () => {
   const education = useResumeStore((s) => s.resume.education);
   const addEducation = useResumeStore((s) => s.addEducation);
   const updateEducation = useResumeStore((s) => s.updateEducation);
   const deleteEducation = useResumeStore((s) => s.deleteEducation);
+  const reorderEducation = useResumeStore((s) => s.reorderEducation);
+
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+    e.stopPropagation();
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(index));
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragOverIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>, targetIndex: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const sourceIndex =
+      draggedIndex !== null
+        ? draggedIndex
+        : parseInt(e.dataTransfer.getData('text/plain'), 10);
+    if (!Number.isNaN(sourceIndex) && sourceIndex !== targetIndex) {
+      reorderEducation(sourceIndex, targetIndex);
+    }
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
 
   return (
     <section
@@ -19,7 +65,7 @@ export const EducationSection: React.FC = () => {
         <div>
           <h2 className="text-base font-bold text-slate-900">Education</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Academic degrees, universities, graduation dates, and honors.
+            Academic degrees, universities, and graduation dates. Drag cards to reorder.
           </p>
         </div>
 
@@ -50,33 +96,86 @@ export const EducationSection: React.FC = () => {
         <div className="space-y-4">
           {education.map((edu, idx) => {
             const formattedRange = formatDateRange(edu.startDate, edu.endDate, false);
+            const isDragging = draggedIndex === idx;
+            const isDragOver = dragOverIndex === idx && draggedIndex !== idx;
+
             return (
               <div
                 key={edu.id}
-                className="p-4 rounded-xl border border-slate-200 bg-slate-50/40 space-y-3.5"
+                data-testid={`education-card-${idx}`}
+                draggable
+                onDragStart={(e) => handleDragStart(e, idx)}
+                onDragOver={(e) => handleDragOver(e, idx)}
+                onDrop={(e) => handleDrop(e, idx)}
+                onDragEnd={handleDragEnd}
+                className={`p-4 rounded-xl border transition-all space-y-3.5 ${
+                  isDragging
+                    ? 'opacity-50 border-indigo-400 bg-indigo-50/20'
+                    : isDragOver
+                      ? 'border-indigo-600 ring-2 ring-indigo-600/20 bg-indigo-50/30'
+                      : 'border-slate-200 bg-slate-50/40'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-                  <div>
-                    <span className="text-xs font-bold text-slate-800">
-                      {edu.degree || `Education #${idx + 1}`}
-                      {edu.institution ? ` · ${edu.institution}` : ''}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      data-testid={`education-drag-handle-${idx}`}
+                      title="Drag to reorder education entry"
+                      className="p-1 -ml-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded"
+                    >
+                      <GripVertical className="w-4 h-4" />
                     </span>
-                    {formattedRange && (
-                      <span className="ml-2 text-xs text-slate-500 tabular-nums">
-                        ({formattedRange})
+                    <div className="truncate">
+                      <span className="text-xs font-bold text-slate-800">
+                        {edu.degree || `Education #${idx + 1}`}
+                        {edu.institution ? ` · ${edu.institution}` : ''}
                       </span>
-                    )}
+                      {formattedRange && (
+                        <span className="ml-2 text-xs text-slate-500 tabular-nums">
+                          ({formattedRange})
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => deleteEducation(edu.id)}
-                    aria-label={`Delete Education ${edu.degree || idx + 1}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete Education</span>
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {education.length > 1 && (
+                      <div className="flex items-center gap-0.5 mr-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          data-testid={`move-education-up-${idx}`}
+                          onClick={() => reorderEducation(idx, idx - 1)}
+                          aria-label={`Move education ${idx + 1} up`}
+                          title="Move up"
+                          className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 disabled:opacity-30 rounded transition-colors cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === education.length - 1}
+                          data-testid={`move-education-down-${idx}`}
+                          onClick={() => reorderEducation(idx, idx + 1)}
+                          aria-label={`Move education ${idx + 1} down`}
+                          title="Move down"
+                          className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 disabled:opacity-30 rounded transition-colors cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => deleteEducation(edu.id)}
+                      aria-label={`Delete Education ${edu.degree || idx + 1}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Education</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

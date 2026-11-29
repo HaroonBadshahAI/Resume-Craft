@@ -1,4 +1,11 @@
-import { ResumeData, AccentColorHex, ACCENT_COLORS } from './types';
+import {
+  ResumeData,
+  AccentColorHex,
+  ACCENT_COLORS,
+  DEFAULT_SECTION_ORDER,
+  PersonalInfo,
+  CustomLinkItem,
+} from './types';
 
 export const SAMPLE_RESUME_DATA: ResumeData = {
   personal: {
@@ -10,6 +17,7 @@ export const SAMPLE_RESUME_DATA: ResumeData = {
     linkedin: 'linkedin.com/in/ayesha-khan-demo',
     website: 'ayeshakhan.marketing',
     photo: '',
+    customLinks: [],
   },
   summary:
     'Results-oriented Digital Marketing Manager with over seven years of experience developing integrated marketing strategies, managing cross-functional teams, and optimizing digital campaigns. Experienced in SEO, performance marketing, analytics, and brand development. Skilled at translating marketing insights into actionable strategies that improve customer engagement, campaign effectiveness, and sustainable business growth.',
@@ -103,14 +111,15 @@ export const SAMPLE_RESUME_DATA: ResumeData = {
   ],
   selectedTemplate: 'modern',
   accentColor: '#4F46E5',
-  photoSettings: {
-    visible: true,
-    zoom: 1,
-    offsetX: 0,
-    offsetY: 0,
-    shape: 'circle',
-  },
-};
+    photoSettings: {
+      visible: true,
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+      shape: 'circle',
+    },
+    sectionOrder: [...DEFAULT_SECTION_ORDER],
+  };
 
 export function createBlankResume(
   currentTemplate = SAMPLE_RESUME_DATA.selectedTemplate,
@@ -126,6 +135,7 @@ export function createBlankResume(
       linkedin: '',
       website: '',
       photo: '',
+      customLinks: [],
     },
     summary: '',
     experience: [
@@ -170,7 +180,13 @@ export function createBlankResume(
       offsetY: 0,
       shape: 'circle',
     },
+    sectionOrder: [...DEFAULT_SECTION_ORDER],
   };
+}
+
+export function getValidCustomLinks(personal: PersonalInfo): CustomLinkItem[] {
+  if (!Array.isArray(personal.customLinks)) return [];
+  return personal.customLinks.filter((l) => l.url && l.url.trim().length > 0);
 }
 
 const MONTH_NAMES_SHORT = [

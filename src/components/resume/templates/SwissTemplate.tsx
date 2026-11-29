@@ -4,8 +4,10 @@ import {
   formatDateRange,
   formatMonthYear,
   getAccentPalette,
+  getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
+import { SocialLinkIcon } from '../SocialLinkIcon';
 
 interface TemplateProps {
   data: ResumeData;
@@ -90,16 +92,37 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             {personal.phone && <div>{personal.phone}</div>}
             {personal.location && <div>{personal.location}</div>}
             {personal.linkedin && (
-              <div className="truncate text-slate-500">{personal.linkedin}</div>
+              <div className="flex items-center gap-1.5 truncate text-slate-500">
+                <SocialLinkIcon platform="linkedin" className="w-3 h-3 shrink-0" />
+                <span className="truncate">{personal.linkedin}</span>
+              </div>
             )}
             {personal.website && (
               <div
-                className="truncate font-medium"
+                className="flex items-center gap-1.5 truncate font-medium"
                 style={{ color: palette.hex }}
               >
-                {personal.website}
+                <SocialLinkIcon platform="portfolio" className="w-3 h-3 shrink-0" />
+                <span className="truncate">{personal.website}</span>
               </div>
             )}
+            {getValidCustomLinks(personal).map((link) => (
+              <div
+                key={link.id}
+                className="flex items-center gap-1.5 truncate font-medium"
+                style={{ color: palette.hex }}
+              >
+                <SocialLinkIcon
+                  label={link.label}
+                  url={link.url}
+                  className="w-3 h-3 shrink-0"
+                />
+                <span className="truncate">
+                  {link.label.trim() ? `${link.label.trim()}: ` : ''}
+                  {link.url.trim()}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </header>

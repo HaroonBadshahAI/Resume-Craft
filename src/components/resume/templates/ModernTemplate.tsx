@@ -1,7 +1,13 @@
 import React from 'react';
 import { ResumeData } from '../../../lib/resume/types';
-import { formatDateRange, formatMonthYear, getAccentPalette } from '../../../lib/resume/sample-data';
+import {
+  formatDateRange,
+  formatMonthYear,
+  getAccentPalette,
+  getValidCustomLinks,
+} from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
+import { SocialLinkIcon } from '../SocialLinkIcon';
 import { Mail, Phone, MapPin, Linkedin, Globe, ExternalLink } from 'lucide-react';
 
 interface TemplateProps {
@@ -85,7 +91,8 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
           personal.phone ||
           personal.location ||
           personal.linkedin ||
-          personal.website) && (
+          personal.website ||
+          getValidCustomLinks(personal).length > 0) && (
           <div className="border-t border-white/15 pt-5 space-y-2.5 text-[11.5px]" data-pdf-block>
             <h2
               className="text-[10.5px] font-bold uppercase tracking-[0.14em] mb-3"
@@ -123,6 +130,22 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
                 <span>{personal.website}</span>
               </div>
             )}
+            {getValidCustomLinks(personal).map((link) => (
+              <div
+                key={link.id}
+                className="flex items-start gap-2.5 text-white/90 break-all"
+              >
+                <SocialLinkIcon
+                  label={link.label}
+                  url={link.url}
+                  className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-80"
+                />
+                <span>
+                  {link.label.trim() ? `${link.label.trim()}: ` : ''}
+                  {link.url.trim()}
+                </span>
+              </div>
+            ))}
           </div>
         )}
 

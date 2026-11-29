@@ -76,6 +76,20 @@ export interface PhotoSettings {
   shape: 'circle' | 'rounded' | 'square';
 }
 
+export interface CustomLinkItem {
+  id: string;
+  label: string;
+  url: string;
+}
+
+export type ReorderableSectionId = 'experience' | 'education' | 'projects';
+
+export const DEFAULT_SECTION_ORDER: ReorderableSectionId[] = [
+  'experience',
+  'education',
+  'projects',
+];
+
 export interface PersonalInfo {
   fullName: string;
   jobTitle: string;
@@ -85,6 +99,7 @@ export interface PersonalInfo {
   linkedin: string;
   website: string;
   photo: string; // Data URL (resized/compressed JPEG/WebP/PNG) or empty string
+  customLinks?: CustomLinkItem[];
 }
 
 export interface ExperienceItem {
@@ -141,6 +156,7 @@ export interface ResumeData {
   selectedTemplate: TemplateId;
   accentColor: AccentColorHex;
   photoSettings: PhotoSettings;
+  sectionOrder?: ReorderableSectionId[];
 }
 
 export interface TemplateMetadata {

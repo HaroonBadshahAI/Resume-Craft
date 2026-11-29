@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   ResumeData,
   PersonalInfo,
+  CustomLinkItem,
   PhotoSettings,
   ExperienceItem,
   EducationItem,
@@ -11,6 +12,7 @@ import {
   TemplateId,
   AccentColorHex,
   TEMPLATE_DEFINITIONS,
+  DEFAULT_SECTION_ORDER,
 } from './types';
 import {
   SAMPLE_RESUME_DATA,
@@ -60,8 +62,11 @@ interface ResumeStoreState {
   setTemplate: (template: TemplateId) => void;
   setAccentColor: (color: AccentColorHex) => void;
 
-  // Personal & Photo
+  // Personal, Custom Links & Photo
   updatePersonal: (fields: Partial<PersonalInfo>) => void;
+  addCustomLink: (label?: string, url?: string) => void;
+  updateCustomLink: (id: string, fields: Partial<CustomLinkItem>) => void;
+  removeCustomLink: (id: string) => void;
   updatePhotoSettings: (settings: Partial<PhotoSettings>) => void;
   removePhoto: () => void;
 
@@ -69,10 +74,14 @@ interface ResumeStoreState {
   setSummary: (summary: string) => void;
   writeSummaryForMe: () => void;
 
+  // Section Order
+  reorderSections: (fromIndex: number, toIndex: number) => void;
+
   // Experience
   addExperience: () => void;
   updateExperience: (id: string, fields: Partial<ExperienceItem>) => void;
   deleteExperience: (id: string) => void;
+  reorderExperience: (fromIndex: number, toIndex: number) => void;
   addExperienceBullet: (expId: string) => void;
   updateExperienceBullet: (expId: string, index: number, value: string) => void;
   removeExperienceBullet: (expId: string, index: number) => void;
@@ -83,6 +92,7 @@ interface ResumeStoreState {
   addEducation: () => void;
   updateEducation: (id: string, fields: Partial<EducationItem>) => void;
   deleteEducation: (id: string) => void;
+  reorderEducation: (fromIndex: number, toIndex: number) => void;
 
   // Skills
   addSkill: (skill: string) => boolean;
@@ -98,6 +108,7 @@ interface ResumeStoreState {
   addProject: () => void;
   updateProject: (id: string, fields: Partial<ProjectItem>) => void;
   deleteProject: (id: string) => void;
+  reorderProjects: (fromIndex: number, toIndex: number) => void;
 
   // Certifications
   addCertification: () => void;
@@ -251,6 +262,68 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       }));
     },
 
+    addCustomLink: (label = 'GitHub', url = '') => {
+      const newLink: CustomLinkItem = {
+        id: makeId('link'),
+        label,
+        url,
+      };
+      persistAndSet((prev) => ({
+        ...prev,
+        personal: {
+          ...prev.personal,
+          customLinks: [...(prev.personal.customLinks || []), newLink],
+        },
+      }));
+    },
+
+    updateCustomLink: (id, fields) => {
+      persistAndSet((prev) => ({
+        ...prev,
+        personal: {
+          ...prev.personal,
+          customLinks: (prev.personal.customLinks || []).map((link) =>
+            link.id === id ? { ...link, ...fields } : link
+          ),
+        },
+      }));
+    },
+
+    removeCustomLink: (id) => {
+      persistAndSet((prev) => ({
+        ...prev,
+        personal: {
+          ...prev.personal,
+          customLinks: (prev.personal.customLinks || []).filter(
+            (link) => link.id !== id
+          ),
+        },
+      }));
+    },
+
+    reorderSections: (fromIndex, toIndex) => {
+      persistAndSet((prev) => {
+        const currentOrder = prev.sectionOrder?.length
+          ? [...prev.sectionOrder]
+          : [...DEFAULT_SECTION_ORDER];
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= currentOrder.length ||
+          toIndex >= currentOrder.length ||
+          fromIndex === toIndex
+        ) {
+          return prev;
+        }
+        const [moved] = currentOrder.splice(fromIndex, 1);
+        currentOrder.splice(toIndex, 0, moved);
+        return {
+          ...prev,
+          sectionOrder: currentOrder,
+        };
+      });
+    },
+
     updatePhotoSettings: (settings) => {
       persistAndSet((prev) => ({
         ...prev,
@@ -346,6 +419,27 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         ...prev,
         experience: prev.experience.filter((item) => item.id !== id),
       }));
+    },
+
+    reorderExperience: (fromIndex, toIndex) => {
+      persistAndSet((prev) => {
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= prev.experience.length ||
+          toIndex >= prev.experience.length ||
+          fromIndex === toIndex
+        ) {
+          return prev;
+        }
+        const next = [...prev.experience];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return {
+          ...prev,
+          experience: next,
+        };
+      });
     },
 
     addExperienceBullet: (expId) => {
@@ -458,6 +552,27 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       }));
     },
 
+    reorderEducation: (fromIndex, toIndex) => {
+      persistAndSet((prev) => {
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= prev.education.length ||
+          toIndex >= prev.education.length ||
+          fromIndex === toIndex
+        ) {
+          return prev;
+        }
+        const next = [...prev.education];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return {
+          ...prev,
+          education: next,
+        };
+      });
+    },
+
     addSkill: (rawSkill) => {
       const trimmed = rawSkill.trim();
       if (!trimmed) return false;
@@ -559,6 +674,27 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         ...prev,
         projects: prev.projects.filter((p) => p.id !== id),
       }));
+    },
+
+    reorderProjects: (fromIndex, toIndex) => {
+      persistAndSet((prev) => {
+        if (
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= prev.projects.length ||
+          toIndex >= prev.projects.length ||
+          fromIndex === toIndex
+        ) {
+          return prev;
+        }
+        const next = [...prev.projects];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        return {
+          ...prev,
+          projects: next,
+        };
+      });
     },
 
     addCertification: () => {

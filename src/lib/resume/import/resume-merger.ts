@@ -118,6 +118,16 @@ export function applyReplaceResume(
     }
   }
 
+  const cleanCustomLinks = Array.isArray(imported.personal.customLinks)
+    ? imported.personal.customLinks
+        .filter((l) => l.url && l.url.trim().length > 0)
+        .map((l) => ({
+          id: ensureStableId(l.id, 'link'),
+          label: (l.label || '').trim() || 'Link',
+          url: l.url.trim(),
+        }))
+    : [];
+
   return {
     personal: {
       fullName: imported.personal.fullName.trim(),
@@ -128,6 +138,7 @@ export function applyReplaceResume(
       linkedin: imported.personal.linkedin.trim(),
       website: imported.personal.website.trim(),
       photo: imported.personal.photo || '',
+      customLinks: cleanCustomLinks,
     },
     summary: imported.summary.trim(),
     experience: cleanExperience,
@@ -145,6 +156,7 @@ export function applyReplaceResume(
           ? false
           : currentResume.photoSettings.visible,
     },
+    sectionOrder: currentResume.sectionOrder,
   };
 }
 
@@ -170,6 +182,23 @@ export function applyMergeResume(
     return cur || imp;
   };
 
+  const mergedCustomLinks = [
+    ...(currentResume.personal.customLinks || []).filter((l) => l.url.trim()),
+  ];
+  const seenUrls = new Set(mergedCustomLinks.map((l) => l.url.trim().toLowerCase()));
+  for (const impLink of imported.personal.customLinks || []) {
+    const url = (impLink.url || '').trim();
+    if (!url) continue;
+    if (!seenUrls.has(url.toLowerCase())) {
+      seenUrls.add(url.toLowerCase());
+      mergedCustomLinks.push({
+        id: ensureStableId(impLink.id, 'link'),
+        label: (impLink.label || '').trim() || 'Link',
+        url,
+      });
+    }
+  }
+
   const mergedPersonal = {
     fullName: pickField(currentResume.personal.fullName, imported.personal.fullName),
     jobTitle: pickField(currentResume.personal.jobTitle, imported.personal.jobTitle),
@@ -179,6 +208,7 @@ export function applyMergeResume(
     linkedin: pickField(currentResume.personal.linkedin, imported.personal.linkedin),
     website: pickField(currentResume.personal.website, imported.personal.website),
     photo: pickField(currentResume.personal.photo, imported.personal.photo),
+    customLinks: mergedCustomLinks,
   };
 
   const mergedSummary = pickField(currentResume.summary, imported.summary);

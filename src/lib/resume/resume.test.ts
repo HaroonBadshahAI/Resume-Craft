@@ -8,12 +8,17 @@ import {
   READY_TO_USE_STARTER_RESUMES,
 } from './sample-data';
 import { TEMPLATE_DEFINITIONS } from './types';
+import { useResumeStore } from './store';
 import {
   improveAchievementBullet,
   generateProfessionalSummary,
   getSuggestedSkills,
 } from './writing-assistant';
 import { calculateATSScore } from './ats-score';
+import {
+  detectSocialPlatform,
+  getSocialPlatformMeta,
+} from './social-links';
 import { normalizeResumeData } from './storage';
 import { buildCandidateFilename } from './pdf-export';
 import {
@@ -78,11 +83,50 @@ test('generateProfessionalSummary uses candidate job title and skills', () => {
   assert.ok(summary.split(/\s+/).length >= 40);
 });
 
-test('calculateATSScore evaluates Ayesha Khan sample resume at 100/100', () => {
+test('calculateATSScore evaluates Ayesha Khan sample resume at 100/100 and detects missing critical fields (summary, skills, certifications)', () => {
   const report = calculateATSScore(SAMPLE_RESUME_DATA);
   assert.equal(report.totalScore, 100);
-  assert.equal(report.passedCount, 6);
+  assert.equal(report.passedCount, 7);
+  assert.equal(report.totalCount, 7);
   assert.equal(report.ratingLabel, 'ATS Ready');
+  assert.equal(report.missingCriticalFields.length, 0);
+
+  // When summary, skills, and certifications are removed, ATS Readiness flags them as missing
+  const incompleteResume = structuredClone(SAMPLE_RESUME_DATA);
+  incompleteResume.summary = '';
+  incompleteResume.skills = [];
+  incompleteResume.certifications = [];
+
+  const incompleteReport = calculateATSScore(incompleteResume);
+  assert.equal(incompleteReport.totalScore, 60); // 100 - 15 (summary) - 15 (skills) - 10 (certifications)
+  const missingIds = incompleteReport.missingCriticalFields.map((c) => c.id);
+  assert.deepEqual(missingIds, ['summary', 'skills', 'certifications']);
+  assert.equal(
+    incompleteReport.criteria.find((c) => c.id === 'summary')?.status,
+    'missing'
+  );
+  assert.equal(
+    incompleteReport.criteria.find((c) => c.id === 'skills')?.status,
+    'missing'
+  );
+  assert.equal(
+    incompleteReport.criteria.find((c) => c.id === 'certifications')?.status,
+    'missing'
+  );
+});
+
+test('detectSocialPlatform identifies LinkedIn, GitHub, Portfolio, Behance, Medium, X/Twitter, YouTube, and custom links', () => {
+  assert.equal(detectSocialPlatform('LinkedIn', 'linkedin.com/in/ayesha'), 'linkedin');
+  assert.equal(detectSocialPlatform('Profile', 'https://github.com/omar-alfarsi'), 'github');
+  assert.equal(detectSocialPlatform('GitHub', ''), 'github');
+  assert.equal(detectSocialPlatform('Portfolio', 'vancedesign.studio'), 'portfolio');
+  assert.equal(detectSocialPlatform('Behance', 'behance.net/marcus'), 'behance');
+  assert.equal(detectSocialPlatform('Medium', 'medium.com/@ayesha'), 'medium');
+  assert.equal(detectSocialPlatform('X / Twitter', 'x.com/omar'), 'twitter');
+  assert.equal(detectSocialPlatform('YouTube', 'youtube.com/@channel'), 'youtube');
+  assert.equal(detectSocialPlatform('Stack Overflow', 'stackoverflow.com/users/1'), 'stackoverflow');
+  assert.equal(detectSocialPlatform('Custom Link', 'example.org/me'), 'other');
+  assert.equal(getSocialPlatformMeta('github').displayName, 'GitHub');
 });
 
 test('normalizeResumeData safely handles corrupted or partial input', () => {
@@ -365,4 +409,57 @@ test('All 10 professional, modern, and creative templates and 5 ready-to-use sta
     const ats = calculateATSScore(normalized);
     assert.equal(ats.totalScore, 100);
   }
+});
+
+test('ResumeStore supports custom links and reordering of experience, education, projects, and sections', () => {
+  const store = useResumeStore.getState();
+  store.loadStarterPreset('starter-finance-consultant'); // has 2 experiences, 2 educations
+
+  // 1. Custom links
+  store.addCustomLink('GitHub', 'github.com/elena-quant');
+  store.addCustomLink('Portfolio', 'elenarostova.com/deals');
+  let links = useResumeStore.getState().resume.personal.customLinks || [];
+  assert.equal(links.length, 2);
+  assert.equal(links[0].label, 'GitHub');
+  assert.equal(links[0].url, 'github.com/elena-quant');
+
+  store.updateCustomLink(links[0].id, { label: 'GitLab', url: 'gitlab.com/elena' });
+  links = useResumeStore.getState().resume.personal.customLinks || [];
+  assert.equal(links[0].label, 'GitLab');
+  assert.equal(links[0].url, 'gitlab.com/elena');
+
+  store.removeCustomLink(links[0].id);
+  links = useResumeStore.getState().resume.personal.customLinks || [];
+  assert.equal(links.length, 1);
+  assert.equal(links[0].label, 'Portfolio');
+
+  // 2. Reorder experience
+  const expBefore = useResumeStore.getState().resume.experience.map((e) => e.id);
+  assert.equal(expBefore.length, 2);
+  store.reorderExperience(0, 1);
+  const expAfter = useResumeStore.getState().resume.experience.map((e) => e.id);
+  assert.deepEqual(expAfter, [expBefore[1], expBefore[0]]);
+
+  // 3. Reorder education
+  const eduBefore = useResumeStore.getState().resume.education.map((e) => e.id);
+  assert.equal(eduBefore.length, 2);
+  store.reorderEducation(0, 1);
+  const eduAfter = useResumeStore.getState().resume.education.map((e) => e.id);
+  assert.deepEqual(eduAfter, [eduBefore[1], eduBefore[0]]);
+
+  // 4. Reorder projects
+  store.loadStarterPreset('starter-software-engineer'); // has 2 projects
+  const projBefore = useResumeStore.getState().resume.projects.map((p) => p.id);
+  assert.equal(projBefore.length, 2);
+  store.reorderProjects(0, 1);
+  const projAfter = useResumeStore.getState().resume.projects.map((p) => p.id);
+  assert.deepEqual(projAfter, [projBefore[1], projBefore[0]]);
+
+  // 5. Reorder sections
+  store.reorderSections(0, 2); // ['experience', 'education', 'projects'] -> ['education', 'projects', 'experience']
+  assert.deepEqual(useResumeStore.getState().resume.sectionOrder, [
+    'education',
+    'projects',
+    'experience',
+  ]);
 });

@@ -1,4 +1,12 @@
-import { ResumeData, ACCENT_COLORS, TEMPLATE_DEFINITIONS, PROFICIENCY_LEVELS } from './types';
+import {
+  ResumeData,
+  ACCENT_COLORS,
+  TEMPLATE_DEFINITIONS,
+  PROFICIENCY_LEVELS,
+  DEFAULT_SECTION_ORDER,
+  ReorderableSectionId,
+  CustomLinkItem,
+} from './types';
 import { SAMPLE_RESUME_DATA } from './sample-data';
 
 export const STORAGE_KEY = 'resumecraft_state_v1';
@@ -32,6 +40,35 @@ export function normalizeResumeData(raw: unknown): ResumeData {
     : '#4F46E5';
 
   const validProficiencies = new Set(PROFICIENCY_LEVELS);
+
+  const customLinks: CustomLinkItem[] = Array.isArray(personalRaw.customLinks)
+    ? personalRaw.customLinks.map((item, idx) => {
+        const link = (item as Record<string, unknown>) || {};
+        return {
+          id:
+            typeof link.id === 'string' && link.id
+              ? link.id
+              : `link-restored-${idx}`,
+          label: typeof link.label === 'string' ? link.label : '',
+          url: typeof link.url === 'string' ? link.url : '',
+        };
+      })
+    : [];
+
+  const validSectionIds = new Set<ReorderableSectionId>(DEFAULT_SECTION_ORDER);
+  let sectionOrder: ReorderableSectionId[] = [...DEFAULT_SECTION_ORDER];
+  if (Array.isArray(candidate.sectionOrder)) {
+    const filtered = candidate.sectionOrder.filter((s): s is ReorderableSectionId =>
+      validSectionIds.has(s as ReorderableSectionId)
+    );
+    const deduped = Array.from(new Set(filtered));
+    for (const defId of DEFAULT_SECTION_ORDER) {
+      if (!deduped.includes(defId)) {
+        deduped.push(defId);
+      }
+    }
+    sectionOrder = deduped;
+  }
 
   const experience = Array.isArray(candidate.experience)
     ? candidate.experience.map((item, idx) => {
@@ -122,6 +159,7 @@ export function normalizeResumeData(raw: unknown): ResumeData {
       linkedin: typeof personalRaw.linkedin === 'string' ? personalRaw.linkedin : '',
       website: typeof personalRaw.website === 'string' ? personalRaw.website : '',
       photo: typeof personalRaw.photo === 'string' ? personalRaw.photo : '',
+      customLinks,
     },
     summary: typeof candidate.summary === 'string' ? candidate.summary : '',
     experience,
@@ -158,6 +196,7 @@ export function normalizeResumeData(raw: unknown): ResumeData {
           ? photoSettingsRaw.shape
           : 'circle',
     },
+    sectionOrder,
   };
 }
 

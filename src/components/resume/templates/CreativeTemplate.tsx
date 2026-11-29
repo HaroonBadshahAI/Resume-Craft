@@ -1,7 +1,13 @@
 import React from 'react';
 import { ResumeData } from '../../../lib/resume/types';
-import { formatDateRange, formatMonthYear, getAccentPalette } from '../../../lib/resume/sample-data';
+import {
+  formatDateRange,
+  formatMonthYear,
+  getAccentPalette,
+  getValidCustomLinks,
+} from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
+import { SocialLinkIcon } from '../SocialLinkIcon';
 import { Mail, Phone, MapPin, Linkedin, Globe } from 'lucide-react';
 
 interface TemplateProps {
@@ -87,6 +93,19 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
                 {personal.website}
               </span>
             )}
+            {getValidCustomLinks(personal).map((link) => (
+              <span key={link.id} className="inline-flex items-center gap-1.5">
+                <SocialLinkIcon
+                  label={link.label}
+                  url={link.url}
+                  className="w-3.5 h-3.5 opacity-80 shrink-0"
+                />
+                <span>
+                  {link.label.trim() ? `${link.label.trim()}: ` : ''}
+                  {link.url.trim()}
+                </span>
+              </span>
+            ))}
           </div>
         </div>
 

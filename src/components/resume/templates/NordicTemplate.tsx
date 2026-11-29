@@ -4,8 +4,10 @@ import {
   formatDateRange,
   formatMonthYear,
   getAccentPalette,
+  getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
+import { SocialLinkIcon } from '../SocialLinkIcon';
 import { Mail, Phone, MapPin, Globe, Linkedin } from 'lucide-react';
 
 interface TemplateProps {
@@ -327,6 +329,20 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
                 <span>{personal.website}</span>
               </div>
             )}
+            {getValidCustomLinks(personal).map((link) => (
+              <div key={link.id} className="flex items-start gap-2 break-all">
+                <SocialLinkIcon
+                  label={link.label}
+                  url={link.url}
+                  className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                  style={{ color: palette.hex }}
+                />
+                <span>
+                  {link.label.trim() ? `${link.label.trim()}: ` : ''}
+                  {link.url.trim()}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 

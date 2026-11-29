@@ -4,8 +4,10 @@ import {
   formatDateRange,
   formatMonthYear,
   getAccentPalette,
+  getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
+import { SocialLinkIcon } from '../SocialLinkIcon';
 
 interface TemplateProps {
   data: ResumeData;
@@ -49,13 +51,56 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
   );
   const validCertifications = certifications.filter((c) => c.name.trim());
 
-  const contactItems = [
-    personal.location.trim(),
-    personal.phone.trim(),
-    personal.email.trim(),
-    personal.linkedin.trim(),
-    personal.website.trim(),
-  ].filter(Boolean);
+  const contactNodes: Array<{ key: string; node: React.ReactNode }> = [];
+  if (personal.location.trim()) {
+    contactNodes.push({ key: 'loc', node: <span>{personal.location.trim()}</span> });
+  }
+  if (personal.phone.trim()) {
+    contactNodes.push({ key: 'phone', node: <span>{personal.phone.trim()}</span> });
+  }
+  if (personal.email.trim()) {
+    contactNodes.push({ key: 'email', node: <span>{personal.email.trim()}</span> });
+  }
+  if (personal.linkedin.trim()) {
+    contactNodes.push({
+      key: 'linkedin',
+      node: (
+        <span className="inline-flex items-center gap-1">
+          <SocialLinkIcon platform="linkedin" className="w-3 h-3 shrink-0" />
+          <span>{personal.linkedin.trim()}</span>
+        </span>
+      ),
+    });
+  }
+  if (personal.website.trim()) {
+    contactNodes.push({
+      key: 'website',
+      node: (
+        <span className="inline-flex items-center gap-1">
+          <SocialLinkIcon platform="portfolio" className="w-3 h-3 shrink-0" />
+          <span>{personal.website.trim()}</span>
+        </span>
+      ),
+    });
+  }
+  for (const link of getValidCustomLinks(personal)) {
+    contactNodes.push({
+      key: `custom-${link.id}`,
+      node: (
+        <span className="inline-flex items-center gap-1">
+          <SocialLinkIcon
+            label={link.label}
+            url={link.url}
+            className="w-3 h-3 shrink-0"
+          />
+          <span>
+            {link.label.trim() ? `${link.label.trim()}: ` : ''}
+            {link.url.trim()}
+          </span>
+        </span>
+      ),
+    });
+  }
 
   return (
     <div className="w-full min-h-[1123px] bg-white text-slate-900 px-12 py-10 font-serif">
@@ -86,14 +131,14 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
                 {personal.jobTitle}
               </p>
             )}
-            {contactItems.length > 0 && (
+            {contactNodes.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] text-slate-700 font-sans">
-                {contactItems.map((item, idx) => (
-                  <React.Fragment key={idx}>
+                {contactNodes.map((item, idx) => (
+                  <React.Fragment key={item.key}>
                     {idx > 0 && (
                       <span className="text-slate-400 select-none">•</span>
                     )}
-                    <span>{item}</span>
+                    {item.node}
                   </React.Fragment>
                 ))}
               </div>

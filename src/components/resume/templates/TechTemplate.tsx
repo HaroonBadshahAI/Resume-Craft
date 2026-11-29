@@ -4,8 +4,10 @@ import {
   formatDateRange,
   formatMonthYear,
   getAccentPalette,
+  getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
+import { SocialLinkIcon } from '../SocialLinkIcon';
 
 interface TemplateProps {
   data: ResumeData;
@@ -84,8 +86,31 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
           <div className="pt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10.5px] text-slate-600">
             {personal.email && <span>{personal.email}</span>}
             {personal.phone && <span>{personal.phone}</span>}
-            {personal.linkedin && <span>{personal.linkedin}</span>}
-            {personal.website && <span>{personal.website}</span>}
+            {personal.linkedin && (
+              <span className="inline-flex items-center gap-1">
+                <SocialLinkIcon platform="linkedin" className="w-3 h-3 shrink-0" />
+                <span>{personal.linkedin}</span>
+              </span>
+            )}
+            {personal.website && (
+              <span className="inline-flex items-center gap-1">
+                <SocialLinkIcon platform="portfolio" className="w-3 h-3 shrink-0" />
+                <span>{personal.website}</span>
+              </span>
+            )}
+            {getValidCustomLinks(personal).map((link) => (
+              <span key={link.id} className="inline-flex items-center gap-1">
+                <SocialLinkIcon
+                  label={link.label}
+                  url={link.url}
+                  className="w-3 h-3 shrink-0"
+                />
+                <span>
+                  {link.label.trim() ? `${link.label.trim()}: ` : ''}
+                  {link.url.trim()}
+                </span>
+              </span>
+            ))}
           </div>
         </div>
 
