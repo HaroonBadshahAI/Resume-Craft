@@ -72,7 +72,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
             className="inline-block text-[10px] font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-xs mb-2"
             style={{
               backgroundColor: palette.lightBg,
-              color: palette.hex,
+              color: palette.textHex,
             }}
           >
             {personal.jobTitle || 'Professional Profile'}
@@ -93,7 +93,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
             <h2
               data-pdf-block
               className="text-[11px] font-bold uppercase tracking-[0.16em] mb-3.5"
-              style={{ color: palette.hex }}
+              style={{ color: palette.textHex }}
             >
               Work Experience
             </h2>
@@ -163,7 +163,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
             <h2
               data-pdf-block
               className="text-[11px] font-bold uppercase tracking-[0.16em] mb-3"
-              style={{ color: palette.hex }}
+              style={{ color: palette.textHex }}
             >
               Education
             </h2>
@@ -215,7 +215,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
             <h2
               data-pdf-block
               className="text-[11px] font-bold uppercase tracking-[0.16em] mb-2.5"
-              style={{ color: palette.hex }}
+              style={{ color: palette.textHex }}
             >
               Key Projects
             </h2>
@@ -233,7 +233,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
                     {proj.url && (
                       <span
                         className="text-[10.5px] font-medium"
-                        style={{ color: palette.hex }}
+                        style={{ color: palette.textHex }}
                       >
                         {proj.url}
                       </span>
@@ -288,7 +288,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div className="flex items-start gap-2 break-all">
                 <Mail
                   className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 />
                 <span>{personal.email}</span>
               </div>
@@ -297,7 +297,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div className="flex items-start gap-2">
                 <Phone
                   className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 />
                 <span>{personal.phone}</span>
               </div>
@@ -306,7 +306,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div className="flex items-start gap-2">
                 <MapPin
                   className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 />
                 <span>{personal.location}</span>
               </div>
@@ -315,7 +315,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div className="flex items-start gap-2 break-all">
                 <Linkedin
                   className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 />
                 <span>{personal.linkedin}</span>
               </div>
@@ -324,7 +324,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div className="flex items-start gap-2 break-all">
                 <Globe
                   className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 />
                 <span>{personal.website}</span>
               </div>
@@ -335,7 +335,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
                   label={link.label}
                   url={link.url}
                   className="w-3.5 h-3.5 shrink-0 mt-0.5"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 />
                 <span>
                   {link.label.trim() ? `${link.label.trim()}: ` : ''}

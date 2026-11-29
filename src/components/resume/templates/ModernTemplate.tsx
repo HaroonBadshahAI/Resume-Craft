@@ -45,15 +45,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
     (c) => c.name.trim() || c.issuer.trim()
   );
 
-  // Dark slate tinted by the selected accent color for sidebar
-  const sidebarBg =
-    accentColor === '#4F46E5'
-      ? '#1E1B4B'
-      : accentColor === '#059669'
-        ? '#064E3B'
-        : accentColor === '#9F1239'
-          ? '#4C0519'
-          : '#0F172A';
+  const sidebarBg = palette.sidebarBg;
 
   return (
     <div className="w-full min-h-[1123px] flex bg-white text-[#0F172A] font-sans">
@@ -226,7 +218,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-2.5 mb-2.5">
               <h2
                 className="text-[12px] font-bold uppercase tracking-[0.12em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Professional Summary
               </h2>
@@ -244,7 +236,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-2.5" data-pdf-block>
               <h2
                 className="text-[12px] font-bold uppercase tracking-[0.12em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Work Experience
               </h2>
@@ -264,7 +256,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
                       {dateRange && (
                         <span
                           className="text-[11.5px] font-medium shrink-0 tabular-nums"
-                          style={{ color: accentColor }}
+                          style={{ color: palette.textHex }}
                         >
                           {dateRange}
                         </span>
@@ -296,7 +288,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-2.5" data-pdf-block>
               <h2
                 className="text-[12px] font-bold uppercase tracking-[0.12em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Education
               </h2>
@@ -315,7 +307,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
                       {dateRange && (
                         <span
                           className="text-[11.5px] font-medium shrink-0 tabular-nums"
-                          style={{ color: accentColor }}
+                          style={{ color: palette.textHex }}
                         >
                           {dateRange}
                         </span>
@@ -343,7 +335,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-2.5" data-pdf-block>
               <h2
                 className="text-[12px] font-bold uppercase tracking-[0.12em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Key Projects
               </h2>
@@ -365,7 +357,7 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
                   {proj.technologies.trim() && (
                     <div
                       className="text-[11px] font-semibold"
-                      style={{ color: accentColor }}
+                      style={{ color: palette.textHex }}
                     >
                       {proj.technologies}
                     </div>

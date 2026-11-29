@@ -12,7 +12,7 @@ export type TemplateId =
 
 export type TemplateCategory = 'professional' | 'modern' | 'creative';
 
-export type AccentColorHex = '#4F46E5' | '#059669' | '#334155' | '#9F1239';
+export type AccentColorHex = string;
 
 export interface AccentColorOption {
   id: string;
@@ -21,6 +21,9 @@ export interface AccentColorOption {
   secondaryHex: string;
   lightBg: string;
   borderHex: string;
+  sidebarBg: string;
+  onAccentText: '#FFFFFF' | '#0F172A';
+  textHex: string;
 }
 
 export const ACCENT_COLORS: AccentColorOption[] = [
@@ -31,6 +34,31 @@ export const ACCENT_COLORS: AccentColorOption[] = [
     secondaryHex: '#3730A3',
     lightBg: '#EEF2FF',
     borderHex: '#C7D2FE',
+    sidebarBg: '#1E1B4B',
+    onAccentText: '#FFFFFF',
+    textHex: '#4F46E5',
+  },
+  {
+    id: 'cobalt',
+    name: 'Royal Cobalt',
+    hex: '#2563EB',
+    secondaryHex: '#1E40AF',
+    lightBg: '#EFF6FF',
+    borderHex: '#BFDBFE',
+    sidebarBg: '#172554',
+    onAccentText: '#FFFFFF',
+    textHex: '#2563EB',
+  },
+  {
+    id: 'teal',
+    name: 'Ocean Teal',
+    hex: '#0D9488',
+    secondaryHex: '#115E59',
+    lightBg: '#F0FDFA',
+    borderHex: '#99F6E4',
+    sidebarBg: '#134E4A',
+    onAccentText: '#FFFFFF',
+    textHex: '#0F766E',
   },
   {
     id: 'emerald',
@@ -39,14 +67,42 @@ export const ACCENT_COLORS: AccentColorOption[] = [
     secondaryHex: '#065F46',
     lightBg: '#ECFDF5',
     borderHex: '#A7F3D0',
+    sidebarBg: '#064E3B',
+    onAccentText: '#FFFFFF',
+    textHex: '#047857',
+  },
+  {
+    id: 'forest',
+    name: 'Forest Green',
+    hex: '#15803D',
+    secondaryHex: '#166534',
+    lightBg: '#F0FDF4',
+    borderHex: '#BBF7D0',
+    sidebarBg: '#14532D',
+    onAccentText: '#FFFFFF',
+    textHex: '#15803D',
   },
   {
     id: 'charcoal',
-    name: 'Charcoal',
+    name: 'Charcoal Slate',
     hex: '#334155',
     secondaryHex: '#1E293B',
     lightBg: '#F1F5F9',
     borderHex: '#CBD5E1',
+    sidebarBg: '#0F172A',
+    onAccentText: '#FFFFFF',
+    textHex: '#334155',
+  },
+  {
+    id: 'obsidian',
+    name: 'Obsidian Ink',
+    hex: '#18181B',
+    secondaryHex: '#09090B',
+    lightBg: '#F4F4F5',
+    borderHex: '#D4D4D8',
+    sidebarBg: '#09090B',
+    onAccentText: '#FFFFFF',
+    textHex: '#18181B',
   },
   {
     id: 'burgundy',
@@ -55,6 +111,53 @@ export const ACCENT_COLORS: AccentColorOption[] = [
     secondaryHex: '#881337',
     lightBg: '#FFF1F2',
     borderHex: '#FECDD3',
+    sidebarBg: '#4C0519',
+    onAccentText: '#FFFFFF',
+    textHex: '#9F1239',
+  },
+  {
+    id: 'crimson',
+    name: 'Crimson',
+    hex: '#DC2626',
+    secondaryHex: '#991B1B',
+    lightBg: '#FEF2F2',
+    borderHex: '#FECACA',
+    sidebarBg: '#450A0A',
+    onAccentText: '#FFFFFF',
+    textHex: '#DC2626',
+  },
+  {
+    id: 'terracotta',
+    name: 'Terracotta',
+    hex: '#C2410C',
+    secondaryHex: '#9A3412',
+    lightBg: '#FFF7ED',
+    borderHex: '#FED7AA',
+    sidebarBg: '#431407',
+    onAccentText: '#FFFFFF',
+    textHex: '#C2410C',
+  },
+  {
+    id: 'amber',
+    name: 'Warm Amber',
+    hex: '#B45309',
+    secondaryHex: '#78350F',
+    lightBg: '#FFFBEB',
+    borderHex: '#FDE68A',
+    sidebarBg: '#451A03',
+    onAccentText: '#FFFFFF',
+    textHex: '#B45309',
+  },
+  {
+    id: 'plum',
+    name: 'Royal Violet',
+    hex: '#7C3AED',
+    secondaryHex: '#5B21B6',
+    lightBg: '#F5F3FF',
+    borderHex: '#DDD6FE',
+    sidebarBg: '#2E1065',
+    onAccentText: '#FFFFFF',
+    textHex: '#7C3AED',
   },
 ];
 

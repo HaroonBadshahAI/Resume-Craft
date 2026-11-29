@@ -6,6 +6,7 @@ import {
   PersonalInfo,
   CustomLinkItem,
 } from './types';
+import { deriveAccentPalette } from './color-utils';
 
 export const SAMPLE_RESUME_DATA: ResumeData = {
   personal: {
@@ -247,7 +248,7 @@ export function formatDateRange(startDate?: string, endDate?: string, isCurrent?
 }
 
 export function getAccentPalette(hex: AccentColorHex) {
-  return ACCENT_COLORS.find((c) => c.hex === hex) || ACCENT_COLORS[0];
+  return deriveAccentPalette(hex, ACCENT_COLORS);
 }
 
 export interface StarterResumePreset {

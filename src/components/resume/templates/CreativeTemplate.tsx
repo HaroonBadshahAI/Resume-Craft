@@ -6,6 +6,7 @@ import {
   getAccentPalette,
   getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
+import { getMutedOnColor } from '../../../lib/resume/color-utils';
 import { ProfilePortrait } from './ProfilePortrait';
 import { SocialLinkIcon } from '../SocialLinkIcon';
 import { Mail, Phone, MapPin, Linkedin, Globe } from 'lucide-react';
@@ -29,6 +30,9 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
   } = data;
 
   const palette = getAccentPalette(accentColor);
+  const headerText = palette.onAccentText;
+  const headerMuted = getMutedOnColor(palette.hex, 0.88);
+  const isLightBanner = headerText === '#0F172A';
 
   const validExperience = experience.filter(
     (e) => e.jobTitle.trim() || e.company.trim() || e.achievements.some((a) => a.trim())
@@ -49,20 +53,34 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
     <div className="w-full min-h-[1123px] bg-white text-[#0F172A] flex flex-col font-sans">
       {/* BOLD PROFESSIONAL HEADER BLOCK */}
       <header
-        className="px-10 py-8 text-white flex items-center justify-between gap-6"
-        style={{ backgroundColor: accentColor }}
+        className="px-10 py-8 flex items-center justify-between gap-6"
+        style={{ backgroundColor: palette.hex, color: headerText }}
         data-pdf-block
       >
         <div className="flex-1 space-y-2">
-          <div className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-[0.16em] bg-white/15 text-white">
+          <div
+            className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-[0.16em]"
+            style={{
+              backgroundColor: isLightBanner
+                ? 'rgba(15, 23, 42, 0.12)'
+                : 'rgba(255, 255, 255, 0.16)',
+              color: headerText,
+            }}
+          >
             {personal.jobTitle || 'Creative Professional'}
           </div>
-          <h1 className="text-[30px] font-extrabold tracking-tight leading-tight text-white">
+          <h1
+            className="text-[30px] font-extrabold tracking-tight leading-tight"
+            style={{ color: headerText }}
+          >
             {personal.fullName || 'Your Name'}
           </h1>
 
           {/* Contact Strip */}
-          <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-white/90">
+          <div
+            className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px]"
+            style={{ color: headerMuted }}
+          >
             {personal.email && (
               <span className="inline-flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 opacity-80" />
@@ -113,7 +131,7 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
           personal={personal}
           photoSettings={photoSettings}
           sizePx={96}
-          borderColor="rgba(255,255,255,0.5)"
+          borderColor={isLightBanner ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.5)'}
         />
       </header>
 
@@ -166,7 +184,7 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
                             className="text-[11px] font-bold px-2 py-0.5 rounded shrink-0 tabular-nums"
                             style={{
                               backgroundColor: palette.lightBg,
-                              color: accentColor,
+                              color: palette.textHex,
                             }}
                           >
                             {dateRange}
@@ -216,7 +234,7 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
                     <div className="flex items-baseline justify-between gap-3">
                       <h3 className="text-[13.5px] font-bold text-slate-900">{proj.title}</h3>
                       {proj.url.trim() && (
-                        <span className="text-[11px] font-medium" style={{ color: accentColor }}>
+                        <span className="text-[11px] font-medium" style={{ color: palette.textHex }}>
                           {proj.url}
                         </span>
                       )}
@@ -252,7 +270,7 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
             >
               <h2
                 className="text-[11.5px] font-extrabold uppercase tracking-[0.12em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Toolkit & Skills
               </h2>
@@ -293,7 +311,7 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
                       {dateRange && (
                         <div
                           className="text-[11px] font-semibold tabular-nums"
-                          style={{ color: accentColor }}
+                          style={{ color: palette.textHex }}
                         >
                           {dateRange}
                         </div>
@@ -331,7 +349,7 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
                     <span className="font-bold text-slate-800">{lang.name}</span>
                     <span
                       className="font-semibold text-[11px]"
-                      style={{ color: accentColor }}
+                      style={{ color: palette.textHex }}
                     >
                       {lang.proficiency}
                     </span>

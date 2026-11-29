@@ -3,6 +3,7 @@ import { ResumeData } from '../../../lib/resume/types';
 import {
   formatDateRange,
   formatMonthYear,
+  getAccentPalette,
   getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
@@ -25,6 +26,8 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
     accentColor,
     photoSettings,
   } = data;
+
+  const palette = getAccentPalette(accentColor);
 
   const validExperience = experience.filter(
     (e) => e.jobTitle.trim() || e.company.trim() || e.achievements.some((a) => a.trim())
@@ -112,7 +115,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
           {personal.jobTitle && (
             <p
               className="text-[14px] font-semibold tracking-wide mt-0.5"
-              style={{ color: accentColor }}
+              style={{ color: palette.textHex }}
             >
               {personal.jobTitle}
             </p>
@@ -150,7 +153,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
             className="text-[16px] font-bold uppercase tracking-[0.08em] border-b pb-1 mb-2.5"
             style={{
               fontFamily: "'Cormorant Garamond', Georgia, serif",
-              color: accentColor,
+              color: palette.textHex,
               borderColor: '#CBD5E1',
             }}
           >
@@ -169,7 +172,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
             className="text-[16px] font-bold uppercase tracking-[0.08em] border-b pb-1"
             style={{
               fontFamily: "'Cormorant Garamond', Georgia, serif",
-              color: accentColor,
+              color: palette.textHex,
               borderColor: '#CBD5E1',
             }}
             data-pdf-block
@@ -198,7 +201,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
                   </div>
                   <div
                     className="text-[12.5px] font-semibold italic"
-                    style={{ color: accentColor }}
+                    style={{ color: palette.textHex }}
                   >
                     {exp.jobTitle}
                   </div>
@@ -223,7 +226,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
             className="text-[16px] font-bold uppercase tracking-[0.08em] border-b pb-1"
             style={{
               fontFamily: "'Cormorant Garamond', Georgia, serif",
-              color: accentColor,
+              color: palette.textHex,
               borderColor: '#CBD5E1',
             }}
             data-pdf-block
@@ -269,7 +272,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
             className="text-[16px] font-bold uppercase tracking-[0.08em] border-b pb-1"
             style={{
               fontFamily: "'Cormorant Garamond', Georgia, serif",
-              color: accentColor,
+              color: palette.textHex,
               borderColor: '#CBD5E1',
             }}
             data-pdf-block
@@ -308,7 +311,7 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
             className="text-[16px] font-bold uppercase tracking-[0.08em] border-b pb-1"
             style={{
               fontFamily: "'Cormorant Garamond', Georgia, serif",
-              color: accentColor,
+              color: palette.textHex,
               borderColor: '#CBD5E1',
             }}
           >

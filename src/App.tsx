@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useResumeStore } from './lib/resume/store';
-import { ACCENT_COLORS, TEMPLATE_DEFINITIONS } from './lib/resume/types';
+import { TEMPLATE_DEFINITIONS } from './lib/resume/types';
 import { ResumeEditor } from './components/resume/editor/ResumeEditor';
 import { ResumePreview } from './components/resume/ResumePreview';
 import { ResumeDocument } from './components/resume/ResumeDocument';
 import { TemplateGallery } from './components/resume/TemplateGallery';
 import { ImportResumeDialog } from './components/resume/ImportResumeDialog';
+import { AccentColorPicker } from './components/resume/AccentColorPicker';
 import { ConfirmDialog } from './components/resume/ConfirmDialog';
 import { ToastViewport } from './components/resume/ToastViewport';
 import { A4_WIDTH_PX, exportResumeToPdf } from './lib/resume/pdf-export';
@@ -18,14 +19,12 @@ import {
   Loader2,
   PenLine,
   Eye,
-  Check,
 } from 'lucide-react';
 
 export default function App() {
   const resume = useResumeStore((s) => s.resume);
   const hydrate = useResumeStore((s) => s.hydrate);
   const storageWarning = useResumeStore((s) => s.storageWarning);
-  const setAccentColor = useResumeStore((s) => s.setAccentColor);
   const loadSampleResume = useResumeStore((s) => s.loadSampleResume);
   const resetToBlankResume = useResumeStore((s) => s.resetToBlankResume);
   const addToast = useResumeStore((s) => s.addToast);
@@ -126,35 +125,11 @@ export default function App() {
             <span>Templates ({activeTemplateMeta.name})</span>
           </button>
 
-          {/* Accent Color Selector */}
-          <div
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg shrink-0"
-            role="group"
-            aria-label="Accent color selector"
-          >
-            <span className="hidden xl:inline text-[11px] font-semibold text-slate-500 mr-1 whitespace-nowrap">
-              Accent:
-            </span>
-            {ACCENT_COLORS.map((color) => {
-              const isSelected = resume.accentColor === color.hex;
-              return (
-                <button
-                  key={color.id}
-                  type="button"
-                  onClick={() => setAccentColor(color.hex)}
-                  title={`${color.name} (${color.hex})`}
-                  aria-label={`Accent color ${color.name}`}
-                  aria-pressed={isSelected}
-                  className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform cursor-pointer shrink-0 ${
-                    isSelected ? 'scale-110 ring-2 ring-offset-1 ring-slate-900/40' : 'hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: color.hex }}
-                >
-                  {isSelected && <Check className="w-3 h-3 text-white stroke-[3]" />}
-                </button>
-              );
-            })}
-          </div>
+          {/* Accent Color Selector & Custom Color Picker */}
+          <AccentColorPicker
+            align="right"
+            triggerTestId="accent-color-picker-trigger"
+          />
 
           {/* Import Resume Button */}
           <button
@@ -234,23 +209,11 @@ export default function App() {
             <span>Templates</span>
           </button>
 
-          <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-100 rounded-lg shrink-0">
-            {ACCENT_COLORS.map((color) => {
-              const isSelected = resume.accentColor === color.hex;
-              return (
-                <button
-                  key={color.id}
-                  type="button"
-                  onClick={() => setAccentColor(color.hex)}
-                  aria-label={`Mobile accent color ${color.name}`}
-                  className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                    isSelected ? 'ring-2 ring-offset-1 ring-slate-900/40' : ''
-                  }`}
-                  style={{ backgroundColor: color.hex }}
-                />
-              );
-            })}
-          </div>
+          <AccentColorPicker
+            compact
+            align="left"
+            triggerTestId="mobile-accent-color-picker-trigger"
+          />
 
           <button
             type="button"

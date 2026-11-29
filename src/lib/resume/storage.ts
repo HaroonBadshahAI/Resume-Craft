@@ -1,12 +1,12 @@
 import {
   ResumeData,
-  ACCENT_COLORS,
   TEMPLATE_DEFINITIONS,
   PROFICIENCY_LEVELS,
   DEFAULT_SECTION_ORDER,
   ReorderableSectionId,
   CustomLinkItem,
 } from './types';
+import { isValidHexColor, normalizeHexColor } from './color-utils';
 import { SAMPLE_RESUME_DATA } from './sample-data';
 
 export const STORAGE_KEY = 'resumecraft_state_v1';
@@ -34,10 +34,11 @@ export function normalizeResumeData(raw: unknown): ResumeData {
     ? (candidate.selectedTemplate as ResumeData['selectedTemplate'])
     : 'modern';
 
-  const validAccents = new Set(ACCENT_COLORS.map((c) => c.hex));
-  const accentColor = validAccents.has(candidate.accentColor as never)
-    ? (candidate.accentColor as ResumeData['accentColor'])
-    : '#4F46E5';
+  const accentColor =
+    typeof candidate.accentColor === 'string' &&
+    isValidHexColor(candidate.accentColor)
+      ? normalizeHexColor(candidate.accentColor, '#4F46E5')
+      : '#4F46E5';
 
   const validProficiencies = new Set(PROFICIENCY_LEVELS);
 

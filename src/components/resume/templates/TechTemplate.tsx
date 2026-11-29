@@ -62,8 +62,11 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
         <div className="space-y-1.5 flex-1">
           <div className="flex items-center gap-2.5">
             <span
-              className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-xs text-white uppercase tracking-wider"
-              style={{ backgroundColor: palette.hex }}
+              className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-xs uppercase tracking-wider"
+              style={{
+                backgroundColor: palette.hex,
+                color: palette.onAccentText,
+              }}
             >
               CV // SPEC
             </span>
@@ -78,7 +81,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
           </h1>
           <p
             className="font-mono text-[13px] font-semibold"
-            style={{ color: palette.hex }}
+            style={{ color: palette.textHex }}
           >
             {personal.jobTitle || 'Software & Systems Engineer'}
           </p>
@@ -131,7 +134,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-2 mb-1.5">
               <span
                 className="font-mono text-[10.5px] font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 01 //
               </span>
@@ -152,7 +155,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-2 mb-2">
               <span
                 className="font-mono text-[10.5px] font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 02 //
               </span>
@@ -187,7 +190,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div data-pdf-block className="flex items-center gap-2 mb-2.5">
               <span
                 className="font-mono text-[10.5px] font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 03 //
               </span>
@@ -219,7 +222,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
                         {exp.company && (
                           <span
                             className="text-[12px] font-semibold ml-1.5"
-                            style={{ color: palette.hex }}
+                            style={{ color: palette.textHex }}
                           >
                             @ {exp.company}
                           </span>
@@ -240,7 +243,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
                           >
                             <span
                               className="font-mono text-[10px] mt-[2px] shrink-0"
-                              style={{ color: palette.hex }}
+                              style={{ color: palette.textHex }}
                             >
                               &gt;
                             </span>
@@ -262,7 +265,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div data-pdf-block className="flex items-center gap-2 mb-2.5">
               <span
                 className="font-mono text-[10.5px] font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 04 //
               </span>
@@ -285,7 +288,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
                     {proj.url && (
                       <span
                         className="font-mono text-[10px] truncate max-w-[140px]"
-                        style={{ color: palette.hex }}
+                        style={{ color: palette.textHex }}
                       >
                         {proj.url}
                       </span>
@@ -314,7 +317,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div data-pdf-block className="flex items-center gap-2 mb-2">
                 <span
                   className="font-mono text-[10.5px] font-bold"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 >
                   05 //
                 </span>
@@ -344,7 +347,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
                       </div>
                       <div
                         className="text-[11px] font-medium"
-                        style={{ color: palette.hex }}
+                        style={{ color: palette.textHex }}
                       >
                         {edu.institution}
                         {edu.location ? ` · ${edu.location}` : ''}
@@ -370,7 +373,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div data-pdf-block className="flex items-center gap-2 mb-2">
                 <span
                   className="font-mono text-[10.5px] font-bold"
-                  style={{ color: palette.hex }}
+                  style={{ color: palette.textHex }}
                 >
                   06 //
                 </span>

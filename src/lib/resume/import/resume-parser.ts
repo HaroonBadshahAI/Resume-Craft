@@ -62,12 +62,12 @@ const SECTION_HEADING_PATTERNS: Array<{ key: SectionKey; regex: RegExp }> = [
   {
     key: 'summary',
     regex:
-      /^(?:professional\s+summary|executive\s+summary|summary\s+of\s+qualifications|summary|professional\s+profile|career\s+profile|profile|about\s+me|about|career\s+objective|objective|personal\s+statement|overview|career\s+summary)$/i,
+      /^(?:professional\s+summary|executive\s+summary|summary\s+of\s+qualifications|summary\s*(?:\/|&|and)\s*objective|profile\s*(?:\/|&|and)\s*summary|summary|professional\s+profile|career\s+profile|career\s+highlights|profile|about\s+me|about|career\s+objective|objective|personal\s+statement|overview|career\s+summary)$/i,
   },
   {
     key: 'experience',
     regex:
-      /^(?:professional\s+experience|work\s+experience|work\s+history|employment\s+history|employment|career\s+experience|career\s+history|relevant\s+experience|experience|positions\s+held)$/i,
+      /^(?:professional\s+experience|work\s+experience|work\s+history|employment\s+history|employment|career\s+experience|career\s+history|relevant\s+experience|internships?\s*(?:&|and)\s*experience|experience|positions\s+held)$/i,
   },
   {
     key: 'education',
@@ -77,7 +77,7 @@ const SECTION_HEADING_PATTERNS: Array<{ key: SectionKey; regex: RegExp }> = [
   {
     key: 'skills',
     regex:
-      /^(?:skills|technical\s+skills|core\s+competencies|key\s+skills|skills\s*(?:&|and)\s*expertise|areas\s+of\s+expertise|competencies|tools\s*(?:&|and)\s*technologies|professional\s+skills|core\s+skills|technical\s+proficiencies|tech\s+stack)$/i,
+      /^(?:skills|technical\s+skills|core\s+competencies|key\s+skills|skills\s*(?:&|and)\s*competencies|skills\s*(?:&|and)\s*expertise|skills\s*(?:&|and)\s*technologies|technologies\s*(?:&|and)\s*skills|areas\s+of\s+expertise|competencies|tools\s*(?:&|and)\s*technologies|professional\s+skills|core\s+skills|technical\s+proficiencies|tech\s+stack)$/i,
   },
   {
     key: 'languages',
@@ -92,7 +92,7 @@ const SECTION_HEADING_PATTERNS: Array<{ key: SectionKey; regex: RegExp }> = [
   {
     key: 'certifications',
     regex:
-      /^(?:certifications|licenses\s*(?:&|and)\s*certifications|professional\s+certifications|certificates|credentials|certifications\s*(?:&|and)\s*licenses|awards\s*(?:&|and)\s*certifications)$/i,
+      /^(?:certifications|licenses\s*(?:&|and)\s*certifications|professional\s+certifications|courses?\s*(?:&|and)\s*certifications|certifications?\s*(?:&|and)\s*training|honors\s*(?:&|and)\s*awards|certificates|credentials|certifications\s*(?:&|and)\s*licenses|awards\s*(?:&|and)\s*certifications)$/i,
   },
 ];
 
@@ -306,12 +306,12 @@ function parsePersonalAndHeader(
   const normalizeEmailSpaces = (txt: string) =>
     txt
       .replace(
-        /([a-zA-Z0-9_%+-])\.\s+([a-zA-Z0-9._%+-]*@[a-zA-Z0-9.-]+\.[a-z]{2,})/g,
+        /([a-zA-Z0-9_%+-])\s*\.\s*([a-zA-Z0-9._%+-]*\s*@\s*[a-zA-Z0-9.-]+\.[a-z]{2,})/g,
         '$1.$2'
       )
       .replace(
-        /([a-zA-Z0-9._%+-]+)\s*@\s*([a-zA-Z0-9.-]+\.[a-z]{2,})/g,
-        '$1@$2'
+        /([a-zA-Z0-9._%+-]+)\s*@\s*([a-zA-Z0-9.-]+)\s*\.\s*([a-z]{2,})/g,
+        '$1@$2.$3'
       );
   const emailMatch =
     emailRegex.exec(normalizeEmailSpaces(combinedHeader)) ||
@@ -740,15 +740,30 @@ function parseExperienceSection(lines: string[]): {
       }
     }
 
-    // Also handle "Job Title at Company" within a single segment
+    // Also handle "Job Title at Company" and "Job Title, Company" within a single segment
     const expandedSegments: string[] = [];
     for (const seg of headerSegments) {
       const atMatch = /^(.+?)\s+at\s+(.+)$/i.exec(seg);
       if (atMatch && ROLE_KEYWORDS_REGEX.test(atMatch[1])) {
         expandedSegments.push(atMatch[1].trim(), atMatch[2].trim());
-      } else {
-        expandedSegments.push(seg);
+        continue;
       }
+
+      const commaParts = seg
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (
+        commaParts.length === 2 &&
+        ROLE_KEYWORDS_REGEX.test(commaParts[0]) &&
+        !COMPANY_INDICATOR_REGEX.test(commaParts[0]) &&
+        !looksLikeLocation(commaParts[1])
+      ) {
+        expandedSegments.push(commaParts[0], commaParts[1]);
+        continue;
+      }
+
+      expandedSegments.push(seg);
     }
 
     for (const seg of expandedSegments) {
@@ -912,10 +927,28 @@ function parseEducationSection(lines: string[]): {
 
       if (!textToInspect) continue;
 
-      const segments = textToInspect
+      const rawSegments = textToInspect
         .split(/\s*(?:\||·|•|—|–|\s-\s)\s*/)
         .map((s) => s.trim())
         .filter(Boolean);
+
+      const segments: string[] = [];
+      for (const seg of rawSegments) {
+        const commaParts = seg
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean);
+        if (
+          commaParts.length === 2 &&
+          DEGREE_KEYWORDS_REGEX.test(commaParts[0]) &&
+          (INSTITUTION_KEYWORDS_REGEX.test(commaParts[1]) ||
+            (!looksLikeLocation(commaParts[1]) && commaParts[1].split(/\s+/).length >= 2))
+        ) {
+          segments.push(commaParts[0], commaParts[1]);
+        } else {
+          segments.push(seg);
+        }
+      }
 
       for (const seg of segments) {
         if (!location && looksLikeLocation(seg)) {
@@ -979,8 +1012,11 @@ function parseSkillsSection(lines: string[]): {
       continue;
     }
 
-    // Strip category prefix like "Technical Skills: " or "Tools & Platforms: "
-    const withoutCategory = cleaned.replace(/^[A-Za-z0-9\s/&+-]{2,28}:\s*/, '');
+    // Strip category prefix like "Technical Skills: " or "Languages & Frameworks (Web): "
+    const withoutCategory = cleaned.replace(
+      /^[A-Za-z0-9\s/&+()-]{2,36}:\s*/,
+      ''
+    );
 
     const tokens = withoutCategory
       .split(/\s*(?:,|•|\||;|·)\s*/)

@@ -32,6 +32,7 @@ import {
   MergeOptions,
 } from './import/resume-merger';
 import { isEndBeforeStart } from './import/date-normalizer';
+import { normalizeHexColor } from './color-utils';
 
 export interface ToastMessage {
   id: string;
@@ -248,7 +249,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     setAccentColor: (color) => {
       persistAndSet((prev) => ({
         ...prev,
-        accentColor: color,
+        accentColor: normalizeHexColor(color, prev.accentColor),
       }));
     },
 

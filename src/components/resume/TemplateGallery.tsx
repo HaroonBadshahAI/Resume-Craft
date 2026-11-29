@@ -5,8 +5,12 @@ import {
   TemplateCategory,
   AccentColorHex,
 } from '../../lib/resume/types';
-import { READY_TO_USE_STARTER_RESUMES } from '../../lib/resume/sample-data';
+import {
+  READY_TO_USE_STARTER_RESUMES,
+  getAccentPalette,
+} from '../../lib/resume/sample-data';
 import { useResumeStore } from '../../lib/resume/store';
+import { AccentColorPicker } from './AccentColorPicker';
 import { X, Check, Sparkles, LayoutGrid } from 'lucide-react';
 
 interface TemplateGalleryProps {
@@ -21,20 +25,14 @@ const TemplateMiniThumbnail: React.FC<{
   id: TemplateId;
   accentColor: AccentColorHex;
 }> = ({ id, accentColor }) => {
+  const palette = getAccentPalette(accentColor);
+
   if (id === 'modern') {
-    const sidebarBg =
-      accentColor === '#4F46E5'
-        ? '#1E1B4B'
-        : accentColor === '#059669'
-          ? '#064E3B'
-          : accentColor === '#9F1239'
-            ? '#4C0519'
-            : '#0F172A';
     return (
       <div className="w-full h-44 bg-white rounded-lg border border-slate-200 overflow-hidden flex shadow-2xs">
         <div
           className="w-[34%] h-full p-2.5 flex flex-col items-center gap-2"
-          style={{ backgroundColor: sidebarBg }}
+          style={{ backgroundColor: palette.sidebarBg }}
         >
           <div className="w-7 h-7 rounded-full bg-white/25 border border-white/40" />
           <div className="w-12 h-1.5 rounded bg-white/80" />
@@ -252,8 +250,11 @@ const TemplateMiniThumbnail: React.FC<{
           </div>
         </div>
         <div
-          className="w-[34%] h-full p-2.5 border-l border-slate-200 flex flex-col items-center gap-2"
-          style={{ backgroundColor: 'rgba(79,70,229,0.06)' }}
+          className="w-[34%] h-full p-2.5 border-l flex flex-col items-center gap-2"
+          style={{
+            backgroundColor: palette.lightBg,
+            borderColor: palette.borderHex,
+          }}
         >
           <div
             className="w-7 h-7 rounded-full bg-white border-2"
@@ -312,11 +313,11 @@ const TemplateMiniThumbnail: React.FC<{
           <div className="col-span-4 space-y-1.5">
             <div
               className="p-1.5 rounded space-y-1"
-              style={{ backgroundColor: 'rgba(79,70,229,0.08)' }}
+              style={{ backgroundColor: palette.lightBg }}
             >
               <div
                 className="w-8 h-1 rounded"
-                style={{ backgroundColor: accentColor }}
+                style={{ backgroundColor: palette.textHex }}
               />
               <div className="w-full h-1.5 rounded bg-white" />
               <div className="w-4/5 h-1.5 rounded bg-white" />
@@ -568,43 +569,50 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           </button>
         </div>
 
-        {/* Filter Bar */}
-        <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2 overflow-x-auto shrink-0">
-          {filterButtons.map((tab) => {
-            const isActive = activeFilter === tab.id;
-            const isStarterTab = tab.id === 'starters';
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                data-testid={`gallery-filter-${tab.id}`}
-                onClick={() => setActiveFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : isStarterTab
-                      ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                {isStarterTab ? (
-                  <Sparkles className="w-3.5 h-3.5" />
-                ) : (
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                )}
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded ${
+        {/* Filter Bar + Live Accent Color Picker */}
+        <div className="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            {filterButtons.map((tab) => {
+              const isActive = activeFilter === tab.id;
+              const isStarterTab = tab.id === 'starters';
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-testid={`gallery-filter-${tab.id}`}
+                  onClick={() => setActiveFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : isStarterTab
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  {isStarterTab ? (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  ) : (
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  )}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <AccentColorPicker
+            align="right"
+            triggerTestId="gallery-accent-color-picker-trigger"
+          />
         </div>
 
         {/* Scrollable Content */}

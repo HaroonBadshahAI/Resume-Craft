@@ -62,7 +62,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
         <div className="col-span-8 pr-4">
           <div
             className="text-[10px] font-bold uppercase tracking-[0.22em] mb-1.5"
-            style={{ color: palette.hex }}
+            style={{ color: palette.textHex }}
           >
             Curriculum Vitae — Dossier
           </div>
@@ -100,7 +100,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             {personal.website && (
               <div
                 className="flex items-center gap-1.5 truncate font-medium"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 <SocialLinkIcon platform="portfolio" className="w-3 h-3 shrink-0" />
                 <span className="truncate">{personal.website}</span>
@@ -110,7 +110,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div
                 key={link.id}
                 className="flex items-center gap-1.5 truncate font-medium"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 <SocialLinkIcon
                   label={link.label}
@@ -135,7 +135,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 01
               </div>
@@ -157,7 +157,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div data-pdf-block className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 02
               </div>
@@ -187,7 +187,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                     </div>
                     <div
                       className="text-[11.5px] font-semibold mt-0.5"
-                      style={{ color: palette.hex }}
+                      style={{ color: palette.textHex }}
                     >
                       {exp.company}
                       {exp.location ? ` — ${exp.location}` : ''}
@@ -221,7 +221,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div data-pdf-block className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 03
               </div>
@@ -270,7 +270,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div data-pdf-block className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 04
               </div>
@@ -313,7 +313,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 05
               </div>

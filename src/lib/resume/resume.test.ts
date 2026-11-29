@@ -7,7 +7,14 @@ import {
   SAMPLE_RESUME_DATA,
   READY_TO_USE_STARTER_RESUMES,
 } from './sample-data';
-import { TEMPLATE_DEFINITIONS } from './types';
+import { TEMPLATE_DEFINITIONS, ACCENT_COLORS } from './types';
+import {
+  deriveAccentPalette,
+  ensureReadableOnWhite,
+  getContrastRatio,
+  getContrastTextColor,
+  normalizeHexColor,
+} from './color-utils';
 import { useResumeStore } from './store';
 import {
   improveAchievementBullet,
@@ -137,15 +144,26 @@ test('detectSocialPlatform identifies LinkedIn, GitHub, Portfolio, Behance, Medi
   assert.equal(getSocialPlatformMeta('github').displayName, 'GitHub');
 });
 
-test('normalizeResumeData safely handles corrupted or partial input', () => {
-  const normalized = normalizeResumeData({
+test('normalizeResumeData safely handles invalid input while preserving custom hex accent colors', () => {
+  const normalizedInvalid = normalizeResumeData({
     personal: { fullName: 'Test User' },
     selectedTemplate: 'invalid_template',
+    accentColor: 'not-a-color',
+  });
+  assert.equal(normalizedInvalid.personal.fullName, 'Test User');
+  assert.equal(normalizedInvalid.selectedTemplate, 'modern');
+  assert.equal(normalizedInvalid.accentColor, '#4F46E5');
+
+  const normalizedCustom = normalizeResumeData({
+    personal: { fullName: 'Custom Color User' },
+    accentColor: '#f60',
+  });
+  assert.equal(normalizedCustom.accentColor, '#FF6600');
+
+  const normalizedDark = normalizeResumeData({
     accentColor: '#000000',
   });
-  assert.equal(normalized.personal.fullName, 'Test User');
-  assert.equal(normalized.selectedTemplate, 'modern');
-  assert.equal(normalized.accentColor, '#4F46E5');
+  assert.equal(normalizedDark.accentColor, '#000000');
 });
 
 test('buildCandidateFilename formats candidate name cleanly', () => {
@@ -600,4 +618,65 @@ test('reconstructOcrPageLines separates two-column OCR bounding boxes without mi
   assert.ok(lines.includes('PROFESSIONAL SUMMARY'));
   assert.ok(lines.includes('WORK EXPERIENCE'));
 });
+
+test('Color palette utility exposes 12 presets, custom hex normalization, and accessible contrast', () => {
+  assert.equal(ACCENT_COLORS.length, 12);
+  assert.equal(normalizeHexColor('f60'), '#FF6600');
+  assert.equal(normalizeHexColor('invalid', '#4F46E5'), '#4F46E5');
+
+  // Bright yellow background gets dark slate foreground text and readable white-paper textHex
+  const yellowPalette = deriveAccentPalette('#FACC15', ACCENT_COLORS);
+  assert.equal(yellowPalette.onAccentText, '#0F172A');
+  assert.equal(getContrastTextColor('#FACC15'), '#0F172A');
+  assert.ok(getContrastRatio(yellowPalette.textHex, '#FFFFFF') >= 4.2);
+  assert.ok(getContrastRatio(ensureReadableOnWhite('#22D3EE'), '#FFFFFF') >= 4.2);
+
+  // Store accepts and normalizes custom hex colors
+  const store = useResumeStore.getState();
+  store.setAccentColor('#f60');
+  assert.equal(useResumeStore.getState().resume.accentColor, '#FF6600');
+});
+
+test('Parser maps comma-separated roles/degrees, compound headings, spaced emails, and populates ResumeStore', () => {
+  const mdInput = `# Priya Nair
+Principal Product Designer
+priya . nair @ studio.io | +1 650 555 0144 | San Francisco, CA
+
+## Summary / Objective
+Design systems leader with 8 years of SaaS UX and product architecture experience.
+
+## Experience
+Senior Product Designer, Linearity Labs | 2022 - Present
+- Scaled core Figma component library to 140+ reusable tokens.
+
+## Education
+Master of Science in Design, Stanford University | 2016 - 2018
+
+## Skills & Competencies
+Languages & Frameworks (Web): Figma, TypeScript, React, Design Systems
+`;
+  const extracted = extractTextFromMarkdownContent(mdInput, 'Priya_Nair.md');
+  assert.equal(extracted.success, true);
+
+  const parsed = parseExtractedResume(extracted);
+  assert.equal(parsed.data.personal.email, 'priya.nair@studio.io');
+  assert.equal(parsed.data.experience.length, 1);
+  assert.equal(parsed.data.experience[0].jobTitle, 'Senior Product Designer');
+  assert.equal(parsed.data.experience[0].company, 'Linearity Labs');
+  assert.equal(parsed.data.experience[0].isCurrent, true);
+  assert.equal(parsed.data.education.length, 1);
+  assert.equal(parsed.data.education[0].degree, 'Master of Science in Design');
+  assert.equal(parsed.data.education[0].institution, 'Stanford University');
+  assert.ok(parsed.data.skills.includes('Figma'));
+  assert.ok(parsed.data.skills.includes('Design Systems'));
+
+  // Apply to store via importResumeData and verify store fields populate
+  useResumeStore.getState().importResumeData(parsed.data, 'replace');
+  const current = useResumeStore.getState().resume;
+  assert.equal(current.personal.fullName, 'Priya Nair');
+  assert.equal(current.personal.email, 'priya.nair@studio.io');
+  assert.equal(current.experience[0].company, 'Linearity Labs');
+  assert.equal(current.education[0].institution, 'Stanford University');
+});
+
 

@@ -624,6 +624,8 @@ export async function extractTextFromPdfBuffer(
         ''
       ).length;
 
+      let ocrFailureReason = '';
+
       // If the PDF has no selectable text layer (e.g. rasterized/image-only PDF), run local browser OCR
       if (
         initialAlphaCount < 20 &&
@@ -642,38 +644,42 @@ export async function extractTextFromPdfBuffer(
               hasComplexLayout = true;
             }
           }
-        } catch {
-          // Fall through to SCANNED_IMAGE_ONLY handling below if OCR fails
+        } catch (ocrErr) {
+          ocrFailureReason =
+            ocrErr instanceof Error ? ocrErr.message : String(ocrErr);
         }
+      }
+
+      const finalRawText = allLines.join('\n').trim();
+      const finalAlphaCount = finalRawText.replace(
+        /[^a-zA-Z0-9\u0600-\u06FF]/g,
+        ''
+      ).length;
+
+      if (finalAlphaCount < 20) {
+        return {
+          success: false,
+          fileType: 'pdf',
+          fileName,
+          lines: [],
+          rawText: '',
+          pageCount: numPages,
+          hasComplexLayout,
+          hasTables: false,
+          usedOcr,
+          extractedLinks: [],
+          photoNotice: 'Profile photo not imported. You can upload one manually.',
+          errorCode: 'SCANNED_IMAGE_ONLY',
+          errorMessage: ocrFailureReason
+            ? `Text extraction could not read this scanned/image-only PDF (${ocrFailureReason}). Please upload a text-based PDF, Word (.docx), Markdown (.md), or Text (.txt) resume.`
+            : 'Text extraction is unavailable because this PDF appears to be a scanned or image-only document without selectable text. Please upload a text-based PDF, Word (.docx), Markdown (.md), or Text (.txt) resume.',
+        };
       }
     } finally {
       await loadingTask.destroy().catch(() => {});
     }
 
     const rawText = allLines.join('\n').trim();
-    const alphaNumericCount = rawText.replace(
-      /[^a-zA-Z0-9\u0600-\u06FF]/g,
-      ''
-    ).length;
-
-    if (alphaNumericCount < 20) {
-      return {
-        success: false,
-        fileType: 'pdf',
-        fileName,
-        lines: [],
-        rawText: '',
-        pageCount: numPages,
-        hasComplexLayout,
-        hasTables: false,
-        usedOcr,
-        extractedLinks: [],
-        photoNotice: 'Profile photo not imported. You can upload one manually.',
-        errorCode: 'SCANNED_IMAGE_ONLY',
-        errorMessage:
-          'Text extraction is unavailable because this PDF appears to be a scanned or image-only document without selectable text. Please upload a text-based PDF, Word (.docx), Markdown (.md), or Text (.txt) resume.',
-      };
-    }
 
     return {
       success: true,

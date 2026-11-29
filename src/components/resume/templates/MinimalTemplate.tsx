@@ -3,6 +3,7 @@ import { ResumeData } from '../../../lib/resume/types';
 import {
   formatDateRange,
   formatMonthYear,
+  getAccentPalette,
   getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
@@ -25,6 +26,8 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
     accentColor,
     photoSettings,
   } = data;
+
+  const palette = getAccentPalette(accentColor);
 
   const validExperience = experience.filter(
     (e) => e.jobTitle.trim() || e.company.trim() || e.achievements.some((a) => a.trim())
@@ -101,7 +104,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
             {personal.fullName || 'Your Name'}
           </h1>
           {personal.jobTitle && (
-            <p className="text-[13.5px] font-medium" style={{ color: accentColor }}>
+            <p className="text-[13.5px] font-medium" style={{ color: palette.textHex }}>
               {personal.jobTitle}
             </p>
           )}
@@ -131,7 +134,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
         <section data-pdf-block>
           <h2
             className="text-[11px] font-bold uppercase tracking-[0.14em] mb-2"
-            style={{ color: accentColor }}
+            style={{ color: palette.textHex }}
           >
             Summary
           </h2>
@@ -146,7 +149,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
         <section className="space-y-4">
           <h2
             className="text-[11px] font-bold uppercase tracking-[0.14em]"
-            style={{ color: accentColor }}
+            style={{ color: palette.textHex }}
             data-pdf-block
           >
             Experience
@@ -192,7 +195,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
         <section className="space-y-3">
           <h2
             className="text-[11px] font-bold uppercase tracking-[0.14em]"
-            style={{ color: accentColor }}
+            style={{ color: palette.textHex }}
             data-pdf-block
           >
             Education
@@ -233,7 +236,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
         <section data-pdf-block>
           <h2
             className="text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5"
-            style={{ color: accentColor }}
+            style={{ color: palette.textHex }}
           >
             Skills
           </h2>
@@ -248,7 +251,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
         <section className="space-y-2.5">
           <h2
             className="text-[11px] font-bold uppercase tracking-[0.14em]"
-            style={{ color: accentColor }}
+            style={{ color: palette.textHex }}
             data-pdf-block
           >
             Projects
@@ -286,7 +289,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
             <section>
               <h2
                 className="text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Languages
               </h2>
@@ -305,7 +308,7 @@ export const MinimalTemplate: React.FC<TemplateProps> = ({ data }) => {
             <section>
               <h2
                 className="text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Certifications
               </h2>

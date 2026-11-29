@@ -126,7 +126,7 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
             {personal.jobTitle && (
               <p
                 className="text-[12.5px] font-semibold tracking-wide mt-0.5 font-sans"
-                style={{ color: palette.hex }}
+                style={{ color: palette.textHex }}
               >
                 {personal.jobTitle}
               </p>
@@ -153,7 +153,7 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
           <section data-pdf-block>
             <h2
               className="font-serif text-[12px] font-bold uppercase tracking-[0.14em] pb-1 mb-2 border-b"
-              style={{ color: palette.hex, borderColor: '#cbd5e1' }}
+              style={{ color: palette.textHex, borderColor: '#cbd5e1' }}
             >
               Executive Summary
             </h2>
@@ -169,7 +169,7 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
             <h2
               data-pdf-block
               className="font-serif text-[12px] font-bold uppercase tracking-[0.14em] pb-1 mb-2.5 border-b"
-              style={{ color: palette.hex, borderColor: '#cbd5e1' }}
+              style={{ color: palette.textHex, borderColor: '#cbd5e1' }}
             >
               Professional Experience
             </h2>
@@ -231,7 +231,7 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
             <h2
               data-pdf-block
               className="font-serif text-[12px] font-bold uppercase tracking-[0.14em] pb-1 mb-2.5 border-b"
-              style={{ color: palette.hex, borderColor: '#cbd5e1' }}
+              style={{ color: palette.textHex, borderColor: '#cbd5e1' }}
             >
               Education
             </h2>

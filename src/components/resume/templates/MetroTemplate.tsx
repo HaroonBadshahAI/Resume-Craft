@@ -6,6 +6,7 @@ import {
   getAccentPalette,
   getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
+import { getContrastTextColor, getMutedOnColor } from '../../../lib/resume/color-utils';
 import { ProfilePortrait } from './ProfilePortrait';
 import { SocialLinkIcon } from '../SocialLinkIcon';
 
@@ -33,6 +34,8 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
   } = data;
 
   const palette = getAccentPalette(accentColor);
+  const mutedOnAccent = getMutedOnColor(palette.hex, 0.88);
+  const skillBadgeText = getContrastTextColor(palette.secondaryHex);
 
   const validExperience = experience.filter(
     (e) =>
@@ -64,8 +67,11 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
           )}
           <div>
             <span
-              className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] px-2 py-0.5 rounded-xs mb-2 text-white"
-              style={{ backgroundColor: palette.hex }}
+              className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] px-2 py-0.5 rounded-xs mb-2"
+              style={{
+                backgroundColor: palette.hex,
+                color: palette.onAccentText,
+              }}
             >
               {personal.jobTitle || 'Creative & Product Leader'}
             </span>
@@ -75,24 +81,30 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
           </div>
         </div>
         <div
-          className="col-span-4 px-6 py-8 text-white flex flex-col justify-center space-y-1.5 text-[11px]"
-          style={{ backgroundColor: palette.hex }}
+          className="col-span-4 px-6 py-8 flex flex-col justify-center space-y-1.5 text-[11px]"
+          style={{
+            backgroundColor: palette.hex,
+            color: palette.onAccentText,
+          }}
         >
           {personal.email && (
             <div className="font-semibold truncate">{personal.email}</div>
           )}
           {personal.phone && <div>{personal.phone}</div>}
           {personal.location && (
-            <div className="text-white/90">{personal.location}</div>
+            <div style={{ color: mutedOnAccent }}>{personal.location}</div>
           )}
           {personal.linkedin && (
-            <div className="flex items-center gap-1.5 text-white/90 truncate text-[10.5px]">
+            <div
+              className="flex items-center gap-1.5 truncate text-[10.5px]"
+              style={{ color: mutedOnAccent }}
+            >
               <SocialLinkIcon platform="linkedin" className="w-3 h-3 shrink-0" />
               <span className="truncate">{personal.linkedin}</span>
             </div>
           )}
           {personal.website && (
-            <div className="flex items-center gap-1.5 font-bold underline decoration-white/50 truncate">
+            <div className="flex items-center gap-1.5 font-bold underline truncate">
               <SocialLinkIcon platform="portfolio" className="w-3 h-3 shrink-0" />
               <span className="truncate">{personal.website}</span>
             </div>
@@ -100,7 +112,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
           {getValidCustomLinks(personal).map((link) => (
             <div
               key={link.id}
-              className="flex items-center gap-1.5 font-bold underline decoration-white/50 truncate"
+              className="flex items-center gap-1.5 font-bold underline truncate"
             >
               <SocialLinkIcon
                 label={link.label}
@@ -174,7 +186,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                       </div>
                       <div
                         className="text-[11.5px] font-semibold mt-0.5"
-                        style={{ color: palette.hex }}
+                        style={{ color: palette.textHex }}
                       >
                         {exp.company}
                         {exp.location ? ` · ${exp.location}` : ''}
@@ -188,7 +200,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                             >
                               <span
                                 className="font-bold text-[11px] leading-none mt-1"
-                                style={{ color: palette.hex }}
+                                style={{ color: palette.textHex }}
                               >
                                 ▪
                               </span>
@@ -229,7 +241,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                       {proj.url && (
                         <span
                           className="text-[10.5px] font-semibold"
-                          style={{ color: palette.hex }}
+                          style={{ color: palette.textHex }}
                         >
                           {proj.url}
                         </span>
@@ -269,8 +281,11 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                 {skills.map((skill) => (
                   <span
                     key={skill}
-                    className="text-[10.5px] font-semibold px-2.5 py-1 rounded-xs text-white"
-                    style={{ backgroundColor: palette.secondaryHex }}
+                    className="text-[10.5px] font-semibold px-2.5 py-1 rounded-xs"
+                    style={{
+                      backgroundColor: palette.secondaryHex,
+                      color: skillBadgeText,
+                    }}
                   >
                     {skill}
                   </span>
@@ -308,7 +323,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                       </h3>
                       <div
                         className="text-[11px] font-semibold mt-0.5"
-                        style={{ color: palette.hex }}
+                        style={{ color: palette.textHex }}
                       >
                         {edu.institution}
                       </div>
@@ -349,7 +364,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                     <span className="font-bold text-slate-900">{l.name}</span>
                     <span
                       className="text-[10px] font-semibold"
-                      style={{ color: palette.hex }}
+                      style={{ color: palette.textHex }}
                     >
                       {l.proficiency}
                     </span>

@@ -3,6 +3,7 @@ import { ResumeData } from '../../../lib/resume/types';
 import {
   formatDateRange,
   formatMonthYear,
+  getAccentPalette,
   getValidCustomLinks,
 } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
@@ -25,6 +26,8 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
     accentColor,
     photoSettings,
   } = data;
+
+  const palette = getAccentPalette(accentColor);
 
   const validExperience = experience.filter(
     (e) => e.jobTitle.trim() || e.company.trim() || e.achievements.some((a) => a.trim())
@@ -156,7 +159,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-3 mb-2.5">
               <h2
                 className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Executive Profile
               </h2>
@@ -174,7 +177,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-3 mb-2.5">
               <h2
                 className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Areas of Expertise
               </h2>
@@ -203,7 +206,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-3" data-pdf-block>
               <h2
                 className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Professional Experience
               </h2>
@@ -222,7 +225,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
                           {exp.jobTitle || 'Role Title'}
                         </span>
                         {exp.company && (
-                          <span className="text-[13px] font-semibold" style={{ color: accentColor }}>
+                          <span className="text-[13px] font-semibold" style={{ color: palette.textHex }}>
                             {' '}
                             | {exp.company}
                           </span>
@@ -257,7 +260,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
             <div className="flex items-center gap-3" data-pdf-block>
               <h2
                 className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: accentColor }}
+                style={{ color: palette.textHex }}
               >
                 Key Initiatives & Projects
               </h2>
@@ -303,7 +306,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
               <div className="flex items-center gap-3">
                 <h2
                   className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                  style={{ color: accentColor }}
+                  style={{ color: palette.textHex }}
                 >
                   Education
                 </h2>
@@ -351,7 +354,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
                   <div className="flex items-center gap-2">
                     <h2
                       className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                      style={{ color: accentColor }}
+                      style={{ color: palette.textHex }}
                     >
                       Languages
                     </h2>
@@ -373,7 +376,7 @@ export const ExecutiveTemplate: React.FC<TemplateProps> = ({ data }) => {
                   <div className="flex items-center gap-2">
                     <h2
                       className="text-[13px] font-bold uppercase tracking-[0.16em]"
-                      style={{ color: accentColor }}
+                      style={{ color: palette.textHex }}
                     >
                       Credentials
                     </h2>

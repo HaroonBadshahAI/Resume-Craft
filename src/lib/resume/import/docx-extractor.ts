@@ -216,7 +216,11 @@ export async function extractTextFromDocxBuffer(
       const mammothBrowser = mammothBrowserMod.default || mammothBrowserMod;
       const htmlRes = await mammothBrowser.convertToHtml({ arrayBuffer: buffer });
       htmlValue = htmlRes.value || '';
-      if (!htmlValue.trim()) {
+      const initialParsed = parseMammothHtmlToLines(htmlValue);
+      const initialAlpha = initialParsed.lines
+        .join('\n')
+        .replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length;
+      if (initialParsed.lines.length === 0 || initialAlpha < 15) {
         const rawRes = await mammothBrowser.extractRawText({ arrayBuffer: buffer });
         rawValue = rawRes.value || '';
       }
@@ -227,7 +231,11 @@ export async function extractTextFromDocxBuffer(
       const nodeBuffer = Buffer.from(buffer);
       const htmlRes = await mammoth.convertToHtml({ buffer: nodeBuffer });
       htmlValue = htmlRes.value || '';
-      if (!htmlValue.trim()) {
+      const initialParsed = parseMammothHtmlToLines(htmlValue);
+      const initialAlpha = initialParsed.lines
+        .join('\n')
+        .replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length;
+      if (initialParsed.lines.length === 0 || initialAlpha < 15) {
         const rawRes = await mammoth.extractRawText({ buffer: nodeBuffer });
         rawValue = rawRes.value || '';
       }
@@ -236,11 +244,20 @@ export async function extractTextFromDocxBuffer(
     const parsed = parseMammothHtmlToLines(htmlValue);
 
     let lines = parsed.lines;
-    if (lines.length === 0 && rawValue) {
-      lines = rawValue
+    const htmlAlphaCount = lines
+      .join('\n')
+      .replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length;
+    if ((lines.length === 0 || htmlAlphaCount < 15) && rawValue) {
+      const rawLines = rawValue
         .split(/\r?\n/)
         .map((l) => normalizeExtractedLine(l))
         .filter(Boolean);
+      const rawAlphaCount = rawLines
+        .join('\n')
+        .replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, '').length;
+      if (rawAlphaCount > htmlAlphaCount) {
+        lines = rawLines;
+      }
     }
 
     const rawText = lines.join('\n').trim();
