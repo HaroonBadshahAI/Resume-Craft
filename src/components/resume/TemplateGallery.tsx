@@ -437,36 +437,42 @@ const TemplateMiniThumbnail: React.FC<{
     <div className="w-full h-44 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col shadow-2xs">
       <div
         className="px-3.5 py-2.5 flex items-center justify-between border-b-2"
-        style={{ backgroundColor: '#0F172A', borderColor: '#C59B27' }}
+        style={{ backgroundColor: palette.sidebarBg, borderColor: accentColor }}
       >
         <div className="space-y-1">
           <div className="w-20 h-2 rounded bg-white" />
           <div
             className="w-14 h-1 rounded"
-            style={{ backgroundColor: '#C59B27' }}
+            style={{ backgroundColor: palette.borderHex }}
           />
         </div>
         <div
           className="w-7 h-7 rounded-xs bg-white/15 border"
-          style={{ borderColor: '#C59B27' }}
+          style={{ borderColor: accentColor }}
         />
       </div>
       <div className="p-3 space-y-2 flex-1">
         <div className="flex items-center gap-1.5">
           <div
             className="w-14 h-1.5 rounded"
-            style={{ backgroundColor: accentColor }}
+            style={{ backgroundColor: palette.textHex }}
           />
-          <div className="flex-1 h-[1px]" style={{ backgroundColor: '#C59B27' }} />
+          <div
+            className="flex-1 h-[1px]"
+            style={{ backgroundColor: palette.borderHex }}
+          />
         </div>
         <div className="w-full h-1 rounded bg-slate-200" />
         <div className="w-5/6 h-1 rounded bg-slate-200" />
         <div className="flex items-center gap-1.5 pt-1">
           <div
             className="w-16 h-1.5 rounded"
-            style={{ backgroundColor: accentColor }}
+            style={{ backgroundColor: palette.textHex }}
           />
-          <div className="flex-1 h-[1px]" style={{ backgroundColor: '#C59B27' }} />
+          <div
+            className="flex-1 h-[1px]"
+            style={{ backgroundColor: palette.borderHex }}
+          />
         </div>
         <div className="w-3/4 h-1.5 rounded bg-slate-800" />
         <div className="w-full h-1 rounded bg-slate-200" />

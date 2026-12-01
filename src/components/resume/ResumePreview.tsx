@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useResumeStore } from '../../lib/resume/store';
 import { ResumeDocument } from './ResumeDocument';
-import { ATSReadiness } from './ATSReadiness';
 import { A4_WIDTH_PX, A4_HEIGHT_PX } from '../../lib/resume/pdf-export';
 import { TEMPLATE_DEFINITIONS, TemplateId } from '../../lib/resume/types';
 import {
@@ -14,9 +13,21 @@ import {
   ChevronDown,
   Check,
   LayoutGrid,
+  Maximize2,
+  PanelLeftOpen,
 } from 'lucide-react';
 
-export const ResumePreview: React.FC = () => {
+interface ResumePreviewProps {
+  isEditorCollapsed?: boolean;
+  onExpandEditor?: () => void;
+  onOpenFullPreview?: () => void;
+}
+
+export const ResumePreview: React.FC<ResumePreviewProps> = ({
+  isEditorCollapsed = false,
+  onExpandEditor,
+  onOpenFullPreview,
+}) => {
   const resume = useResumeStore((s) => s.resume);
   const setTemplate = useResumeStore((s) => s.setTemplate);
 
@@ -29,7 +40,7 @@ export const ResumePreview: React.FC = () => {
   const [docHeight, setDocHeight] = useState<number>(A4_HEIGHT_PX);
   const [isTemplateMenuOpen, setIsTemplateMenuOpen] = useState(false);
 
-  // Measure available width to auto-scale A4 preview smoothly
+  // Measure available width to auto-scale A4 preview smoothly (including sidebar collapse/expand)
   useEffect(() => {
     const updateScale = () => {
       if (!viewportRef.current || !autoFit) return;
@@ -41,9 +52,19 @@ export const ResumePreview: React.FC = () => {
     };
 
     updateScale();
+    const observer =
+      typeof ResizeObserver !== 'undefined' && viewportRef.current
+        ? new ResizeObserver(updateScale)
+        : null;
+    if (observer && viewportRef.current) {
+      observer.observe(viewportRef.current);
+    }
     window.addEventListener('resize', updateScale);
-    return () => window.removeEventListener('resize', updateScale);
-  }, [autoFit]);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, [autoFit, isEditorCollapsed]);
 
   // Track natural document height so wrapper height matches scaled A4 document
   useEffect(() => {
@@ -111,12 +132,25 @@ export const ResumePreview: React.FC = () => {
       className="relative min-h-0 flex-1 flex flex-col studio-dot-grid overflow-hidden"
     >
       {/* Top Studio Control Bar Inside Preview Panel */}
-      <div className="sticky top-0 z-10 px-4 py-3 space-y-2.5 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm shrink-0">
-        <ATSReadiness />
-
+      <div className="sticky top-0 z-10 px-4 py-2.5 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Quick Template Switcher (No Overflow Scrollbars) */}
-          <div ref={dropdownRef} className="relative flex items-center gap-1">
+          <div className="flex items-center gap-2">
+            {isEditorCollapsed && onExpandEditor && (
+              <button
+                type="button"
+                data-testid="expand-editor-btn"
+                onClick={onExpandEditor}
+                aria-label="Show edit sidebar"
+                title="Show edit sidebar"
+                className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <PanelLeftOpen className="w-3.5 h-3.5 text-slate-700" />
+                <span>Edit Sidebar</span>
+              </button>
+            )}
+
+            {/* Quick Template Switcher (No Overflow Scrollbars) */}
+            <div ref={dropdownRef} className="relative flex items-center gap-1">
             <div className="inline-flex items-center bg-slate-100/90 border border-slate-200/80 rounded-lg p-0.5">
               <button
                 type="button"
@@ -195,9 +229,10 @@ export const ResumePreview: React.FC = () => {
                 })}
               </div>
             )}
+            </div>
           </div>
 
-          {/* Page Indicator & Zoom Controls */}
+          {/* Page Indicator, Zoom Controls & Full Preview */}
           <div className="flex items-center gap-2 ml-auto">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 tabular-nums px-1.5">
               <FileText className="w-3.5 h-3.5 text-slate-400" />
@@ -236,6 +271,21 @@ export const ResumePreview: React.FC = () => {
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
             </div>
+
+            {onOpenFullPreview && (
+              <button
+                type="button"
+                data-testid="full-preview-btn"
+                onClick={onOpenFullPreview}
+                aria-label="Full resume preview"
+                title="Open full screen preview"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-200/90 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Maximize2 className="w-3.5 h-3.5 text-slate-600" />
+                <span className="hidden sm:inline">Full Preview</span>
+                <span className="sm:hidden">Full</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

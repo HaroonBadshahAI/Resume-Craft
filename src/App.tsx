@@ -3,6 +3,7 @@ import { useResumeStore } from './lib/resume/store';
 import { TEMPLATE_DEFINITIONS } from './lib/resume/types';
 import { ResumeEditor } from './components/resume/editor/ResumeEditor';
 import { ResumePreview } from './components/resume/ResumePreview';
+import { FullPreviewOverlay } from './components/resume/FullPreviewOverlay';
 import { ResumeDocument } from './components/resume/ResumeDocument';
 import { TemplateGallery } from './components/resume/TemplateGallery';
 import { ImportResumeDialog } from './components/resume/ImportResumeDialog';
@@ -36,6 +37,8 @@ export default function App() {
   const [confirmMode, setConfirmMode] = useState<'sample' | 'new' | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
+  const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
+  const [isFullPreviewOpen, setIsFullPreviewOpen] = useState(false);
 
   useEffect(() => {
     hydrate();
@@ -88,21 +91,21 @@ export default function App() {
       className="flex flex-col h-dvh overflow-hidden w-full relative bg-[#F8FAFC] text-[#0F172A]"
     >
       {/* TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 h-13 lg:h-14 px-3.5 sm:px-5 lg:px-6 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 flex items-center justify-between gap-4 lg:gap-8 shrink-0">
-        {/* Zone 1: Clean Brand Wordmark */}
+      <header className="sticky top-0 z-30 h-13 lg:h-14 px-3.5 sm:px-5 lg:px-6 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 flex items-center justify-between gap-3 lg:gap-6 shrink-0">
+        {/* Zone 1: Brand Identity */}
         <a
           href="#top"
           onClick={(e) => e.preventDefault()}
-          className="inline-flex items-center gap-2 text-slate-950 whitespace-nowrap shrink-0 group"
+          className="inline-flex items-center gap-2.5 text-slate-950 whitespace-nowrap shrink-0 group"
         >
           <span
             aria-hidden="true"
-            className="w-6 h-6 rounded-md bg-slate-950 text-white flex items-center justify-center shadow-2xs group-hover:bg-indigo-600 transition-colors"
+            className="w-7 h-7 rounded-lg bg-slate-950 text-white flex items-center justify-center shadow-xs group-hover:bg-indigo-600 transition-colors"
           >
             <svg
               viewBox="0 0 16 16"
               fill="none"
-              className="w-3.5 h-3.5"
+              className="w-4 h-4"
               stroke="currentColor"
               strokeWidth="1.75"
             >
@@ -118,19 +121,20 @@ export default function App() {
         {/* Zone 2: Desktop Workspace Controls */}
         <nav
           aria-label="Resume customization and data controls"
-          className="hidden md:flex items-center gap-1.5 lg:gap-2"
+          className="hidden md:flex items-center gap-2 lg:gap-2.5"
         >
-          {/* Templates Button */}
+          {/* Template Gallery Trigger */}
           <button
             type="button"
             data-testid="open-templates-btn"
             onClick={() => setIsGalleryOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-slate-100/80 hover:bg-slate-200/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-3 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300/90 rounded-lg shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <LayoutTemplate className="w-3.5 h-3.5 text-slate-600" />
-            <span>Templates</span>
-            <span className="text-slate-400 font-normal">·</span>
-            <span className="text-slate-900 max-w-[130px] truncate">
+            <LayoutTemplate className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="hidden lg:inline text-slate-500 font-medium">
+              Template
+            </span>
+            <span className="text-slate-950 font-semibold max-w-[130px] truncate">
               {activeTemplateMeta.name}
             </span>
           </button>
@@ -141,49 +145,44 @@ export default function App() {
             triggerTestId="accent-color-picker-trigger"
           />
 
-          <span
-            aria-hidden="true"
-            className="hidden lg:block h-4 w-[1px] bg-slate-200 mx-1 shrink-0"
-          />
+          {/* Segmented Document Controls */}
+          <div className="inline-flex items-center h-9 p-0.5 bg-slate-100/90 border border-slate-200/80 rounded-lg shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              data-testid="toolbar-import-resume-button"
+              className="inline-flex items-center gap-1.5 h-full px-2.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-white rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <FileUp className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Import</span>
+            </button>
 
-          {/* Import Resume */}
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            data-testid="toolbar-import-resume-button"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Import</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setConfirmMode('sample')}
+              className="inline-flex items-center gap-1.5 h-full px-2.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-white rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+              <span>Sample</span>
+            </button>
 
-          {/* Load Sample */}
-          <button
-            type="button"
-            onClick={() => setConfirmMode('sample')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-            <span>Sample</span>
-          </button>
-
-          {/* New Resume */}
-          <button
-            type="button"
-            onClick={() => setConfirmMode('new')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <FilePlus2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>New</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setConfirmMode('new')}
+              className="inline-flex items-center gap-1.5 h-full px-2.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-white rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <FilePlus2 className="w-3.5 h-3.5 text-slate-400" />
+              <span>New</span>
+            </button>
+          </div>
         </nav>
 
-        {/* Zone 3: Single Primary Focal Action */}
+        {/* Zone 3: Primary Export Action */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsImportOpen(true)}
-            className="md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="md:hidden inline-flex items-center gap-1 h-8 px-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <FileUp className="w-3.5 h-3.5 text-slate-600" />
             <span>Import</span>
@@ -194,7 +193,7 @@ export default function App() {
             disabled={isExporting}
             onClick={handleDownloadPdf}
             data-testid="download-pdf-button"
-            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.2)] transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-3.5 sm:px-4 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.2)] transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             {isExporting ? (
               <>
@@ -274,18 +273,19 @@ export default function App() {
 
       {/* MAIN WORKSPACE: LEFT 43% EDITOR | RIGHT 57% LIVE A4 PREVIEW */}
       <main className="relative flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-hidden">
-        {/* LEFT PANEL — RESUME EDITOR */}
+        {/* LEFT PANEL — COLLAPSIBLE RESUME EDITOR */}
         <section
           aria-label="Resume Editor"
           data-testid="editor-layout-section"
           className={`relative w-full lg:w-[44%] xl:w-[42%] lg:shrink-0 min-h-0 flex-1 lg:flex-none lg:h-full overflow-y-auto border-r border-slate-200/90 ${
-            mobileTab === 'editor' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
-          }`}
+            mobileTab === 'editor' ? 'flex flex-col' : 'hidden'
+          } ${isEditorCollapsed ? 'lg:hidden' : 'lg:flex lg:flex-col'}`}
         >
           <ResumeEditor
             onOpenImport={() => setIsImportOpen(true)}
             onRequestSample={() => setConfirmMode('sample')}
             onRequestNew={() => setConfirmMode('new')}
+            onCollapseSidebar={() => setIsEditorCollapsed(true)}
           />
         </section>
 
@@ -297,7 +297,11 @@ export default function App() {
             mobileTab === 'preview' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
           }`}
         >
-          <ResumePreview />
+          <ResumePreview
+            isEditorCollapsed={isEditorCollapsed}
+            onExpandEditor={() => setIsEditorCollapsed(false)}
+            onOpenFullPreview={() => setIsFullPreviewOpen(true)}
+          />
         </section>
       </main>
 
@@ -338,6 +342,14 @@ export default function App() {
       <ImportResumeDialog
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
+      />
+
+      {/* FULL-SCREEN DISTRACTION-FREE PREVIEW OVERLAY */}
+      <FullPreviewOverlay
+        isOpen={isFullPreviewOpen}
+        onClose={() => setIsFullPreviewOpen(false)}
+        onDownloadPdf={handleDownloadPdf}
+        isExporting={isExporting}
       />
 
       {/* CONFIRMATION DIALOG FOR LOAD SAMPLE */}

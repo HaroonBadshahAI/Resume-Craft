@@ -1,13 +1,12 @@
 import React from 'react';
-import { ResumeData } from '../../../lib/resume/types';
-import {
-  formatDateRange,
-  formatMonthYear,
-  getAccentPalette,
-  getValidCustomLinks,
-} from '../../../lib/resume/sample-data';
+import { ReorderableSectionId, ResumeData } from '../../../lib/resume/types';
+import { formatDateRange } from '../../../lib/resume/sample-data';
 import { ProfilePortrait } from './ProfilePortrait';
-import { SocialLinkIcon } from '../SocialLinkIcon';
+import {
+  getExperienceBullets,
+  prepareTemplateData,
+} from './shared/template-helpers';
+import { ContactStackList, ResumeBulletList } from './shared/TemplatePrimitives';
 
 interface TemplateProps {
   data: ResumeData;
@@ -15,151 +14,42 @@ interface TemplateProps {
 
 /**
  * Template 8: Swiss Editorial Grid (International Typographic Style)
- * Inspired by Josef Müller-Brockmann / Pentagram editorial resumes:
- * - Architectural exposed hairline grid lines (1px solid)
- * - Asymmetric 12-column layout (3 cols left section index / 9 cols right content)
- * - Oversized geometric display typography and ultra-clean negative space
  */
 export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
+  const { personal, summary, photoSettings } = data;
   const {
-    personal,
-    summary,
-    experience,
-    education,
-    skills,
-    languages,
-    projects,
-    certifications,
-    accentColor,
-    photoSettings,
-  } = data;
+    palette,
+    validExperience,
+    validEducation,
+    validSkills,
+    validLanguages,
+    validProjects,
+    validCertifications,
+    orderedSectionIds,
+    contactItems,
+    hasVisiblePhoto,
+  } = prepareTemplateData(data);
 
-  const palette = getAccentPalette(accentColor);
+  let sectionCounter = 0;
+  const nextNum = () => {
+    sectionCounter += 1;
+    return String(sectionCounter).padStart(2, '0');
+  };
 
-  const validExperience = experience.filter(
-    (e) =>
-      e.jobTitle.trim() ||
-      e.company.trim() ||
-      e.achievements.some((a) => a.trim())
-  );
-  const validEducation = education.filter(
-    (e) => e.degree.trim() || e.institution.trim()
-  );
-  const validLanguages = languages.filter((l) => l.name.trim());
-  const validProjects = projects.filter(
-    (p) => p.title.trim() || p.description.trim()
-  );
-  const validCertifications = certifications.filter((c) => c.name.trim());
+  const profileNum = summary.trim() ? nextNum() : null;
 
-  return (
-    <div className="w-full min-h-[1123px] bg-white text-slate-950 px-10 py-10 font-sans">
-      {/* Top Architectural Grid Header */}
-      <header
-        data-pdf-block
-        className="grid grid-cols-12 border-t-4 border-b border-slate-900 py-6 gap-6 items-start"
-        style={{ borderTopColor: palette.hex }}
-      >
-        <div className="col-span-8 pr-4">
-          <div
-            className="text-[10px] font-bold uppercase tracking-[0.22em] mb-1.5"
-            style={{ color: palette.textHex }}
-          >
-            Curriculum Vitae — Dossier
-          </div>
-          <h1 className="text-[32px] font-black tracking-tight text-slate-950 leading-[1.05]">
-            {personal.fullName || 'Your Full Name'}
-          </h1>
-          <p className="text-[14px] font-medium text-slate-600 mt-1.5">
-            {personal.jobTitle || 'Professional Title'}
-          </p>
-        </div>
-
-        <div className="col-span-4 border-l border-slate-200 pl-4 flex flex-col justify-between gap-3">
-          {personal.photo && photoSettings.visible && (
-            <div className="mb-1">
-              <ProfilePortrait
-                personal={personal}
-                photoSettings={photoSettings}
-                sizePx={64}
-                borderColor={palette.hex}
-              />
-            </div>
-          )}
-          <div className="space-y-1 text-[10.5px] text-slate-700 leading-snug">
-            {personal.email && (
-              <div className="truncate font-medium">{personal.email}</div>
-            )}
-            {personal.phone && <div>{personal.phone}</div>}
-            {personal.location && <div>{personal.location}</div>}
-            {personal.linkedin && (
-              <div className="flex items-center gap-1.5 truncate text-slate-500">
-                <SocialLinkIcon platform="linkedin" className="w-3 h-3 shrink-0" />
-                <span className="truncate">{personal.linkedin}</span>
-              </div>
-            )}
-            {personal.website && (
-              <div
-                className="flex items-center gap-1.5 truncate font-medium"
-                style={{ color: palette.textHex }}
-              >
-                <SocialLinkIcon platform="portfolio" className="w-3 h-3 shrink-0" />
-                <span className="truncate">{personal.website}</span>
-              </div>
-            )}
-            {getValidCustomLinks(personal).map((link) => (
-              <div
-                key={link.id}
-                className="flex items-center gap-1.5 truncate font-medium"
-                style={{ color: palette.textHex }}
-              >
-                <SocialLinkIcon
-                  label={link.label}
-                  url={link.url}
-                  className="w-3 h-3 shrink-0"
-                />
-                <span className="truncate">
-                  {link.label.trim() ? `${link.label.trim()}: ` : ''}
-                  {link.url.trim()}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </header>
-
-      {/* Editorial Grid Sections */}
-      <div className="divide-y divide-slate-200">
-        {/* 01 / Profile */}
-        {summary.trim() && (
-          <section data-pdf-block className="grid grid-cols-12 py-5 gap-6">
-            <div className="col-span-3 pr-2">
-              <div
-                className="text-[10px] font-mono font-bold"
-                style={{ color: palette.textHex }}
-              >
-                01
-              </div>
-              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-900 mt-0.5">
-                Profile
-              </h2>
-            </div>
-            <div className="col-span-9">
-              <p className="text-[12px] leading-[1.62] text-slate-800 font-normal">
-                {summary}
-              </p>
-            </div>
-          </section>
-        )}
-
-        {/* 02 / Experience */}
-        {validExperience.length > 0 && (
-          <section className="grid grid-cols-12 py-5 gap-6">
+  const orderedElements = orderedSectionIds
+    .map((secId: ReorderableSectionId) => {
+      if (secId === 'experience' && validExperience.length > 0) {
+        const num = nextNum();
+        return (
+          <section key="experience" className="grid grid-cols-12 py-5 gap-6">
             <div data-pdf-block className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
                 style={{ color: palette.textHex }}
               >
-                02
+                {num}
               </div>
               <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-900 mt-0.5">
                 Experience
@@ -172,7 +62,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                   exp.endDate,
                   exp.isCurrent
                 );
-                const bullets = exp.achievements.filter((b) => b.trim());
+                const bullets = getExperienceBullets(exp);
                 return (
                   <div key={exp.id} data-pdf-block>
                     <div className="flex items-baseline justify-between gap-4">
@@ -192,38 +82,31 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                       {exp.company}
                       {exp.location ? ` — ${exp.location}` : ''}
                     </div>
-                    {bullets.length > 0 && (
-                      <ul className="mt-2 space-y-1.5">
-                        {bullets.map((b, i) => (
-                          <li
-                            key={i}
-                            className="text-[11.3px] leading-[1.52] text-slate-700 flex items-start gap-2.5"
-                          >
-                            <span
-                              className="w-1.5 h-[2px] mt-[8px] shrink-0"
-                              style={{ backgroundColor: palette.hex }}
-                            />
-                            <span>{b}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <ResumeBulletList
+                      bullets={bullets}
+                      variant="bar"
+                      markerColor={palette.hex}
+                      listClassName="mt-2 space-y-1.5"
+                      itemClassName="text-[11.3px] leading-[1.52] text-slate-700"
+                    />
                   </div>
                 );
               })}
             </div>
           </section>
-        )}
+        );
+      }
 
-        {/* 03 / Education */}
-        {validEducation.length > 0 && (
-          <section className="grid grid-cols-12 py-5 gap-6">
+      if (secId === 'education' && validEducation.length > 0) {
+        const num = nextNum();
+        return (
+          <section key="education" className="grid grid-cols-12 py-5 gap-6">
             <div data-pdf-block className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
                 style={{ color: palette.textHex }}
               >
-                03
+                {num}
               </div>
               <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-900 mt-0.5">
                 Education
@@ -252,7 +135,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                       {edu.institution}
                       {edu.location ? `, ${edu.location}` : ''}
                     </div>
-                    {edu.description && (
+                    {edu.description.trim() && (
                       <p className="text-[11px] text-slate-600 mt-1">
                         {edu.description}
                       </p>
@@ -262,17 +145,19 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
               })}
             </div>
           </section>
-        )}
+        );
+      }
 
-        {/* 04 / Selected Works & Projects */}
-        {validProjects.length > 0 && (
-          <section className="grid grid-cols-12 py-5 gap-6">
+      if (secId === 'projects' && validProjects.length > 0) {
+        const num = nextNum();
+        return (
+          <section key="projects" className="grid grid-cols-12 py-5 gap-6">
             <div data-pdf-block className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
                 style={{ color: palette.textHex }}
               >
-                04
+                {num}
               </div>
               <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-900 mt-0.5">
                 Selected Works
@@ -289,12 +174,12 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                   <h3 className="text-[12px] font-bold text-slate-950">
                     {proj.title}
                   </h3>
-                  {proj.technologies && (
+                  {proj.technologies.trim() && (
                     <div className="text-[10px] font-mono text-slate-500 mt-0.5">
                       {proj.technologies}
                     </div>
                   )}
-                  {proj.description && (
+                  {proj.description.trim() && (
                     <p className="text-[11px] leading-[1.48] text-slate-700 mt-1">
                       {proj.description}
                     </p>
@@ -303,32 +188,112 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
               ))}
             </div>
           </section>
-        )}
+        );
+      }
 
-        {/* 05 / Capabilities & Credentials */}
-        {(skills.length > 0 ||
-          validLanguages.length > 0 ||
-          validCertifications.length > 0) && (
+      return null;
+    })
+    .filter(Boolean);
+
+  const capabilitiesNum =
+    validSkills.length > 0 ||
+    validLanguages.length > 0 ||
+    validCertifications.length > 0
+      ? nextNum()
+      : null;
+
+  return (
+    <div className="w-full min-h-[1123px] bg-white text-slate-950 px-10 py-10 font-sans">
+      {/* Top Architectural Grid Header */}
+      <header
+        data-pdf-block
+        className="grid grid-cols-12 border-t-4 border-b border-slate-900 py-6 gap-6 items-start"
+        style={{ borderTopColor: palette.hex }}
+      >
+        <div className="col-span-8 pr-4">
+          <div
+            className="text-[10px] font-bold uppercase tracking-[0.22em] mb-1.5"
+            style={{ color: palette.textHex }}
+          >
+            Curriculum Vitae — Dossier
+          </div>
+          <h1 className="text-[32px] font-black tracking-tight text-slate-950 leading-[1.05]">
+            {personal.fullName || 'Your Full Name'}
+          </h1>
+          <p className="text-[14px] font-medium text-slate-600 mt-1.5">
+            {personal.jobTitle || 'Professional Title'}
+          </p>
+        </div>
+
+        <div className="col-span-4 border-l border-slate-200 pl-4 flex flex-col justify-between gap-3">
+          {hasVisiblePhoto && (
+            <div className="mb-1">
+              <ProfilePortrait
+                personal={personal}
+                photoSettings={photoSettings}
+                sizePx={64}
+                borderColor={palette.hex}
+              />
+            </div>
+          )}
+          <ContactStackList
+            items={contactItems}
+            rowClassName="flex items-center gap-1.5"
+            iconClassName="w-3 h-3 shrink-0"
+            accentLinksStyle={{ color: palette.textHex }}
+            showIcons
+            truncate
+            className="space-y-1 text-[10.5px] text-slate-700 leading-snug"
+          />
+        </div>
+      </header>
+
+      {/* Editorial Grid Sections */}
+      <div className="divide-y divide-slate-200">
+        {profileNum && (
           <section data-pdf-block className="grid grid-cols-12 py-5 gap-6">
             <div className="col-span-3 pr-2">
               <div
                 className="text-[10px] font-mono font-bold"
                 style={{ color: palette.textHex }}
               >
-                05
+                {profileNum}
+              </div>
+              <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-900 mt-0.5">
+                Profile
+              </h2>
+            </div>
+            <div className="col-span-9">
+              <p className="text-[12px] leading-[1.62] text-slate-800 font-normal">
+                {summary}
+              </p>
+            </div>
+          </section>
+        )}
+
+        {orderedElements}
+
+        {capabilitiesNum && (
+          <section data-pdf-block className="grid grid-cols-12 py-5 gap-6">
+            <div className="col-span-3 pr-2">
+              <div
+                className="text-[10px] font-mono font-bold"
+                style={{ color: palette.textHex }}
+              >
+                {capabilitiesNum}
               </div>
               <h2 className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-900 mt-0.5">
                 Capabilities
               </h2>
             </div>
             <div className="col-span-9 grid grid-cols-12 gap-6">
-              {skills.length > 0 && (
+              {validSkills.length > 0 && (
                 <div className="col-span-7">
                   <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                     Core Disciplines
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
-                    {skills.map((skill) => (
+                    {validSkills.map((skill) => (
                       <span
                         key={skill}
                         className="text-[10.5px] font-medium px-2 py-0.5 border border-slate-300 text-slate-800"
@@ -339,7 +304,13 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                   </div>
                 </div>
               )}
-              <div className="col-span-5 space-y-3">
+              <div
+                className={
+                  validSkills.length > 0
+                    ? 'col-span-5 space-y-3'
+                    : 'col-span-12 space-y-3'
+                }
+              >
                 {validLanguages.length > 0 && (
                   <div>
                     <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">

@@ -188,7 +188,7 @@ export const ATSReadiness: React.FC = () => {
       {expanded && (
         <div
           data-testid="ats-checklist-grid"
-          className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-2"
+          className="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-1 xl:grid-cols-2 gap-2"
         >
           {report.criteria.map((item) => (
             <div

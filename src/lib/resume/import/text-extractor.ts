@@ -1,5 +1,8 @@
 import {
   ExtractedDocumentResult,
+  ExtractionArtifacts,
+  GeometricLine,
+  GeometricTextRun,
   MAX_IMPORT_FILE_SIZE_BYTES,
   normalizeExtractedLine,
 } from './pdf-extractor';
@@ -29,10 +32,8 @@ function looksBinaryContent(text: string): boolean {
 function stripInlineMarkdown(line: string, extractedLinks: Set<string>): string {
   let out = line;
 
-  // Remove Markdown image tags ![alt](url)
   out = out.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
 
-  // Convert Markdown links [label](url) -> preserve email/URL + label cleanly
   out = out.replace(
     /\[([^\]]+)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g,
     (_, rawLabel: string, rawTarget: string) => {
@@ -73,7 +74,6 @@ function stripInlineMarkdown(line: string, extractedLinks: Set<string>): string 
     }
   );
 
-  // Convert autolinks <https://...> or <email@example.com>
   out = out.replace(/<((?:https?:\/\/|mailto:)[^>\s]+)>/gi, (_, url: string) => {
     const clean = url.replace(/^mailto:/i, '').trim();
     if (/^https?:\/\//i.test(clean)) {
@@ -82,10 +82,8 @@ function stripInlineMarkdown(line: string, extractedLinks: Set<string>): string 
     return clean;
   });
 
-  // Strip inline code backticks
   out = out.replace(/`([^`\n]+)`/g, '$1');
 
-  // Strip bold & italic markers safely without touching URLs or snake_case tokens
   out = out
     .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
     .replace(/__([^_\n]+?)__/g, '$1')
@@ -95,8 +93,38 @@ function stripInlineMarkdown(line: string, extractedLinks: Set<string>): string 
   return out;
 }
 
+function buildTextArtifacts(
+  rawText: string,
+  geometricLines: GeometricLine[],
+  source: 'md' | 'txt'
+): ExtractionArtifacts {
+  const blocks: GeometricTextRun[] = geometricLines.map((gl) => ({
+    id: `${source}-r-${gl.lineIndex}`,
+    str: gl.text,
+    x: gl.x,
+    y: gl.y,
+    width: gl.width,
+    height: gl.height,
+    fontName: gl.fontName,
+    isBold: gl.isBold,
+    pageNumber: 1,
+  }));
+  const heights = geometricLines.map((g) => g.height).sort((a, b) => a - b);
+  return {
+    rawText,
+    blocks,
+    geometricLines,
+    detectedSections: [],
+    pageDimensions: [{ pageNumber: 1, width: 612, height: 792 }],
+    layoutAnomalies: [],
+    hasTextLayer: true,
+    maxFontHeight: heights[heights.length - 1] || 10.5,
+    medianFontHeight: heights[Math.floor(heights.length / 2)] || 10.5,
+  };
+}
+
 /**
- * Extracts structured lines and links from Markdown (.md / .markdown) content.
+ * Extracts structured lines, typography geometry hints, and links from Markdown (.md / .markdown) content.
  */
 export function extractTextFromMarkdownContent(
   rawContent: string,
@@ -144,7 +172,6 @@ export function extractTextFromMarkdownContent(
   let body = cleanedRaw;
   const frontmatterLines: string[] = [];
 
-  // Parse optional YAML frontmatter if present at very start
   const fmMatch = /^---\n([\s\S]*?)\n---\n?/.exec(body);
   if (fmMatch) {
     const fmContent = fmMatch[1];
@@ -156,44 +183,57 @@ export function extractTextFromMarkdownContent(
       const val = kv[2].replace(/^["']|["']$/g, '').trim();
       if (!val) continue;
       if (
-        ['name', 'fullname', 'full_name', 'title', 'role', 'jobtitle', 'email', 'phone', 'location', 'linkedin', 'website', 'github', 'portfolio'].includes(
-          key
-        )
+        [
+          'name',
+          'fullname',
+          'full_name',
+          'title',
+          'role',
+          'jobtitle',
+          'email',
+          'phone',
+          'location',
+          'linkedin',
+          'website',
+          'github',
+          'portfolio',
+        ].includes(key)
       ) {
         frontmatterLines.push(`${key}: ${val}`);
       }
     }
   }
 
-  // Strip fenced code block delimiters while keeping inner text if any
   body = body.replace(/^```[^\n]*$/gm, '');
 
   const rawLines = [...frontmatterLines, ...body.split('\n')];
   const extractedLinks = new Set<string>();
   const lines: string[] = [];
+  const geometricLines: GeometricLine[] = [];
   let hasTables = false;
+  let blankLinesAbove = 0;
 
   for (let i = 0; i < rawLines.length; i++) {
     let line = rawLines[i].trim();
-    if (!line) continue;
+    if (!line) {
+      blankLinesAbove += 1;
+      continue;
+    }
 
-    // Skip Setext heading underline rows ("====" or "----") if preceded by a heading line
     if (/^[=-]{3,}$/.test(line)) {
       continue;
     }
 
-    // Skip horizontal rules ("---", "***", "___")
     if (/^(?:[-*_]\s*){3,}$/.test(line)) {
+      blankLinesAbove += 1;
       continue;
     }
 
-    // Handle Markdown pipe table separator rows ("| --- | :---: |")
     if (/^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(line)) {
       hasTables = true;
       continue;
     }
 
-    // Handle Markdown pipe tables ("| Skill | Level |")
     if (line.includes('|') && (line.startsWith('|') || line.endsWith('|'))) {
       hasTables = true;
       const cells = line
@@ -218,23 +258,48 @@ export function extractTextFromMarkdownContent(
       }
 
       const joined = normalizeExtractedLine(cells.join(' | '));
-      if (joined) lines.push(joined);
+      if (joined) {
+        const idx = lines.length;
+        lines.push(joined);
+        geometricLines.push({
+          lineIndex: idx,
+          text: joined,
+          pageNumber: 1,
+          x: 36,
+          y: Math.max(40, 760 - idx * 16),
+          width: Math.min(520, joined.length * 6),
+          height: 10.5,
+          fontName: 'md-table',
+          isBold: false,
+          column: 'single',
+          yGapAbove: idx === 0 ? 0 : blankLinesAbove > 0 ? 24 : 14,
+          runIds: [`md-r-${idx}`],
+        });
+        blankLinesAbove = 0;
+      }
       continue;
     }
 
-    // Strip blockquote prefixes
     line = line.replace(/^(?:>\s*)+/, '').trim();
 
-    // Strip ATX Markdown heading hashes ("# Name", "## Work Experience")
-    if (/^#{1,6}\s+/.test(line)) {
+    let headingLevel: number | undefined;
+    let isBold = false;
+    let height = 10.5;
+
+    const atxMatch = /^(#{1,6})\s+/.exec(line);
+    if (atxMatch) {
+      headingLevel = atxMatch[1].length;
+      isBold = true;
+      height = headingLevel === 1 ? 20 : headingLevel === 2 ? 15 : 13;
       line = line.replace(/^#{1,6}\s+/, '').replace(/\s+#+\s*$/, '').trim();
+    } else if (/^\*\*[^*\n]+\*\*$/.test(line) || /^__[^_\n]+__$/.test(line)) {
+      isBold = true;
+      height = 11.5;
     }
 
-    // Strip inline Markdown formatting and extract links
     line = stripInlineMarkdown(line, extractedLinks).trim();
     if (!line) continue;
 
-    // Normalize Markdown list items ("- ", "* ", "+ ", "- [x] ", "- [ ] ") to bullet "• "
     if (/^(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+)/.test(line)) {
       line = `• ${line.replace(/^(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+)/, '').trim()}`;
     } else if (
@@ -246,7 +311,24 @@ export function extractTextFromMarkdownContent(
 
     const normalized = normalizeExtractedLine(line);
     if (normalized) {
+      const idx = lines.length;
       lines.push(normalized);
+      geometricLines.push({
+        lineIndex: idx,
+        text: normalized,
+        pageNumber: 1,
+        x: 36,
+        y: Math.max(40, 760 - idx * 16),
+        width: Math.min(520, normalized.length * 6),
+        height,
+        fontName: isBold ? 'md-bold' : 'md-regular',
+        isBold,
+        column: 'single',
+        yGapAbove: idx === 0 ? 0 : blankLinesAbove > 0 ? 24 : 14,
+        runIds: [`md-r-${idx}`],
+        headingLevel,
+      });
+      blankLinesAbove = 0;
     }
   }
 
@@ -285,11 +367,12 @@ export function extractTextFromMarkdownContent(
     hasTables,
     extractedLinks: Array.from(extractedLinks),
     photoNotice: 'Profile photo not imported. You can upload one manually.',
+    artifacts: buildTextArtifacts(rawText, geometricLines, 'md'),
   };
 }
 
 /**
- * Extracts structured lines and links from Plain Text (.txt) content.
+ * Extracts structured lines, vertical gap cues, and links from Plain Text (.txt) content.
  */
 export function extractTextFromPlainTextContent(
   rawContent: string,
@@ -336,18 +419,24 @@ export function extractTextFromPlainTextContent(
 
   const extractedLinks = new Set<string>();
   const lines: string[] = [];
+  const geometricLines: GeometricLine[] = [];
   let hasTables = false;
+  let blankLinesAbove = 0;
 
   for (const rawLine of cleanedRaw.split('\n')) {
     const trimmed = rawLine.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      blankLinesAbove += 1;
+      continue;
+    }
 
-    // Skip ASCII divider lines ("------", "======", "******")
-    if (/^[=\-*_~]{4,}$/.test(trimmed)) continue;
+    if (/^[=\-*_~]{4,}$/.test(trimmed)) {
+      blankLinesAbove += 1;
+      continue;
+    }
 
     let line = trimmed;
 
-    // Collect URLs
     const urlMatches = line.match(/https?:\/\/[^\s)>\]"']+/gi);
     if (urlMatches) {
       for (const u of urlMatches) {
@@ -355,7 +444,6 @@ export function extractTextFromPlainTextContent(
       }
     }
 
-    // Preserve tab-separated columns cleanly
     if (line.includes('\t')) {
       hasTables = true;
       line = line
@@ -365,14 +453,33 @@ export function extractTextFromPlainTextContent(
         .join(' | ');
     }
 
-    // Convert leading "- " or "* " bullets (not inline dashes) to "• "
     if (/^(?:[-*+]\s+)/.test(line)) {
       line = `• ${line.replace(/^(?:[-*+]\s+)/, '').trim()}`;
     }
 
     const normalized = normalizeExtractedLine(line);
     if (normalized) {
+      const idx = lines.length;
+      const isAllCapsHeading =
+        normalized.length <= 45 &&
+        normalized === normalized.toUpperCase() &&
+        /[A-Z]{3,}/.test(normalized);
       lines.push(normalized);
+      geometricLines.push({
+        lineIndex: idx,
+        text: normalized,
+        pageNumber: 1,
+        x: 36,
+        y: Math.max(40, 760 - idx * 16),
+        width: Math.min(520, normalized.length * 6),
+        height: idx === 0 ? 18 : isAllCapsHeading ? 13 : 10.5,
+        fontName: idx === 0 || isAllCapsHeading ? 'txt-heading' : 'txt-regular',
+        isBold: idx === 0 || isAllCapsHeading,
+        column: 'single',
+        yGapAbove: idx === 0 ? 0 : blankLinesAbove > 0 ? 24 : 14,
+        runIds: [`txt-r-${idx}`],
+      });
+      blankLinesAbove = 0;
     }
   }
 
@@ -411,6 +518,7 @@ export function extractTextFromPlainTextContent(
     hasTables,
     extractedLinks: Array.from(extractedLinks),
     photoNotice: 'Profile photo not imported. You can upload one manually.',
+    artifacts: buildTextArtifacts(rawText, geometricLines, 'txt'),
   };
 }
 

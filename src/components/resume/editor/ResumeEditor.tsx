@@ -9,6 +9,7 @@ import { ExperienceSection } from './ExperienceSection';
 import { EducationSection } from './EducationSection';
 import { SkillsAndLanguagesSection } from './SkillsAndLanguagesSection';
 import { ProjectsAndCertificationsSection } from './ProjectsAndCertificationsSection';
+import { ATSReadiness } from '../ATSReadiness';
 import {
   FileUp,
   CheckCircle2,
@@ -18,6 +19,7 @@ import {
   X,
   RotateCcw,
   FilePlus2,
+  PanelLeftClose,
 } from 'lucide-react';
 
 type EditorFilterTab =
@@ -47,12 +49,14 @@ interface ResumeEditorProps {
   onOpenImport?: () => void;
   onRequestSample?: () => void;
   onRequestNew?: () => void;
+  onCollapseSidebar?: () => void;
 }
 
 export const ResumeEditor: React.FC<ResumeEditorProps> = ({
   onOpenImport,
   onRequestSample,
   onRequestNew,
+  onCollapseSidebar,
 }) => {
   const [activeSection, setActiveSection] = useState<EditorFilterTab>('all');
   const [showImportBanner, setShowImportBanner] = useState(true);
@@ -140,9 +144,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
       className="relative min-h-0 flex-1 flex flex-col bg-[#F8FAFC] overflow-hidden"
     >
       {/* Sticky Underline Section Navigation Bar */}
-      <div className="sticky top-0 z-10 px-4 lg:px-5 bg-white border-b border-slate-200/90 shrink-0">
+      <div className="sticky top-0 z-10 px-4 lg:px-5 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
         <div
-          className="flex items-center gap-4 overflow-x-auto"
+          className="flex-1 min-w-0 flex items-center gap-4 overflow-x-auto"
           role="tablist"
           aria-label="Resume editor sections"
         >
@@ -176,13 +180,30 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
             );
           })}
         </div>
+
+        {onCollapseSidebar && (
+          <button
+            type="button"
+            data-testid="collapse-editor-btn"
+            onClick={onCollapseSidebar}
+            title="Collapse edit sidebar"
+            aria-label="Collapse edit sidebar"
+            className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-950 hover:bg-slate-100 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <PanelLeftClose className="w-3.5 h-3.5" />
+            <span>Hide</span>
+          </button>
+        )}
       </div>
 
       {/* Scrollable Editor Canvas */}
       <div
         data-testid="resume-editor-scroll-container"
-        className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll p-4 sm:p-5 space-y-5"
+        className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll p-4 sm:p-5 space-y-4"
       >
+        {/* ATS Readiness Scorecard & Actionable Suggestions */}
+        <ATSReadiness />
+
         {/* Dismissible Onboarding Import Strip */}
         {onOpenImport && showImportBanner && (
           <div

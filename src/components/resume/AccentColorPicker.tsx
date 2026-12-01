@@ -36,7 +36,8 @@ const SHUFFLE_COLORS = [
   '#4338CA',
 ];
 
-const POPOVER_WIDTH = 308;
+const POPOVER_WIDTH = 304;
+const POPOVER_EST_HEIGHT = 285;
 
 export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
   compact = false,
@@ -77,7 +78,7 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
     );
     const clampedTop = Math.max(
       margin,
-      Math.min(window.innerHeight - 360, rect.bottom + 8)
+      Math.min(window.innerHeight - POPOVER_EST_HEIGHT, rect.bottom + 8)
     );
 
     setPopoverCoords({ top: clampedTop, left: clampedLeft });
@@ -160,21 +161,23 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
             role="dialog"
             aria-label="Resume Accent Color Picker"
             data-testid="accent-color-popover"
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
             style={{
               top: `${popoverCoords.top}px`,
               left: `${popoverCoords.left}px`,
               width: `min(${POPOVER_WIDTH}px, calc(100vw - 24px))`,
             }}
-            className="fixed z-50 rounded-xl bg-white border border-slate-200 shadow-2xl p-4 space-y-4"
+            className="fixed z-[70] rounded-xl bg-white border border-slate-200/95 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] p-4 space-y-3.5"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-xs font-bold text-slate-900">
-                  Resume Accent Palette
+                <h3 className="text-xs font-bold text-slate-950">
+                  Resume Accent Color
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Pick a designer preset or any custom hex color
+                  Updates headers, dividers &amp; accents live
                 </p>
               </div>
               <button
@@ -182,7 +185,7 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
                 data-testid="random-accent-color-button"
                 onClick={handleShuffleColor}
                 title="Try a curated designer color"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Shuffle className="w-3 h-3" />
                 <span>Shuffle</span>
@@ -227,7 +230,7 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
             </div>
 
             {/* Custom Color Wheel + Hex Input */}
-            <div className="pt-3 border-t border-slate-200 space-y-2.5">
+            <div className="pt-3 border-t border-slate-200/90 space-y-2">
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="custom-hex-color-input"
@@ -235,16 +238,22 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
                 >
                   Custom Color Picker
                 </label>
-                <span className="text-[11px] font-medium text-slate-600">
-                  {activePalette.name === activePalette.hex
-                    ? 'Custom'
-                    : activePalette.name}
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/10"
+                    style={{ backgroundColor: activePalette.hex }}
+                  />
+                  <span>
+                    {activePalette.name === activePalette.hex
+                      ? 'Custom Hex'
+                      : activePalette.name}
+                  </span>
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <label
-                  className="relative w-10 h-9 rounded-lg border border-slate-300 overflow-hidden cursor-pointer shrink-0 shadow-2xs"
+                  className="relative w-10 h-9 rounded-lg border border-slate-300 overflow-hidden cursor-pointer shrink-0 shadow-2xs flex items-center justify-center"
                   title="Open native color spectrum picker"
                   style={{ backgroundColor: activePalette.hex }}
                 >
@@ -253,6 +262,9 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
                     aria-label="Custom color spectrum picker"
                     data-testid="custom-color-input"
                     value={activePalette.hex}
+                    onInput={(e) =>
+                      setAccentColor((e.target as HTMLInputElement).value)
+                    }
                     onChange={(e) => setAccentColor(e.target.value)}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
@@ -278,32 +290,6 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
                   {hexError}
                 </p>
               )}
-
-              {/* Live Harmonized Palette Preview */}
-              <div className="grid grid-cols-3 gap-1.5 pt-1">
-                <div
-                  className="px-2 py-1 rounded text-[10px] font-semibold text-center text-white"
-                  style={{ backgroundColor: activePalette.sidebarBg }}
-                >
-                  Sidebar
-                </div>
-                <div
-                  className="px-2 py-1 rounded text-[10px] font-semibold text-center border"
-                  style={{
-                    backgroundColor: activePalette.lightBg,
-                    borderColor: activePalette.borderHex,
-                    color: activePalette.textHex,
-                  }}
-                >
-                  Tint
-                </div>
-                <div
-                  className="px-2 py-1 rounded text-[10px] font-bold text-center border border-slate-200 bg-white"
-                  style={{ color: activePalette.textHex }}
-                >
-                  Text
-                </div>
-              </div>
             </div>
           </div>,
           document.body
@@ -311,20 +297,19 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
       : null;
 
   return (
-    <div ref={containerRef} className="relative shrink-0">
+    <div
+      ref={containerRef}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      className="relative shrink-0"
+    >
       <div
-        className={`flex items-center gap-1.5 bg-white border border-slate-200/90 rounded-lg shrink-0 ${
-          compact ? 'px-2 py-1' : 'px-2.5 py-1'
+        className={`flex items-center gap-1.5 bg-white border border-slate-200/90 hover:border-slate-300/90 rounded-lg transition-colors shadow-2xs shrink-0 ${
+          compact ? 'h-8 px-2' : 'h-9 px-2.5'
         }`}
         role="group"
         aria-label="Accent color selector"
       >
-        {!compact && (
-          <span className="hidden xl:inline text-[11px] font-medium text-slate-500 mr-0.5 whitespace-nowrap">
-            Color
-          </span>
-        )}
-
         {/* Quick Preset Dots */}
         {(compact ? quickPresets.slice(0, 3) : quickPresets).map((color) => {
           const isSelected =
@@ -341,7 +326,7 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
                 compact ? 'w-3.5 h-3.5' : 'w-4 h-4'
               } ${
                 isSelected
-                  ? 'scale-110 ring-2 ring-offset-1 ring-slate-900/50'
+                  ? 'scale-110 ring-2 ring-offset-1 ring-slate-900/60'
                   : 'hover:scale-110'
               }`}
               style={{ backgroundColor: color.hex }}
@@ -359,8 +344,8 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
         {/* Active custom color dot indicator when using any non-quick color */}
         {isCustomColor && (
           <span
-            title={`Custom color (${activePalette.hex})`}
-            className={`rounded-full ring-2 ring-offset-1 ring-slate-900/50 shrink-0 ${
+            title={`Active accent color (${activePalette.hex})`}
+            className={`rounded-full ring-2 ring-offset-1 ring-slate-900/60 shrink-0 ${
               compact ? 'w-3.5 h-3.5' : 'w-4 h-4'
             }`}
             style={{ backgroundColor: activePalette.hex }}
@@ -369,7 +354,7 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
 
         <span
           aria-hidden="true"
-          className="h-3.5 w-[1px] bg-slate-200 mx-0.5 shrink-0"
+          className="h-4 w-[1px] bg-slate-200 mx-0.5 shrink-0"
         />
 
         {/* Custom Color Picker Trigger */}
@@ -381,14 +366,14 @@ export const AccentColorPicker: React.FC<AccentColorPickerProps> = ({
           aria-haspopup="dialog"
           onClick={() => setIsOpen((prev) => !prev)}
           title="Open 12 Designer Colors & Custom Color Picker"
-          className="inline-flex items-center gap-1 px-1 py-0.5 rounded text-[11px] font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-1.5 py-1 rounded-md text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100/90 transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Palette className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-          <span className={compact ? 'sr-only' : 'hidden 2xl:inline'}>
-            {isCustomColor ? activePalette.hex : 'Custom'}
+          <span className={compact ? 'sr-only' : 'hidden xl:inline'}>
+            {isCustomColor ? activePalette.hex : 'Color'}
           </span>
           <ChevronDown
-            className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${
+            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />

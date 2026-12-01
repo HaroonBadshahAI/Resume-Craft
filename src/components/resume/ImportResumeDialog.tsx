@@ -11,6 +11,7 @@ import {
   ImportMode,
 } from '../../lib/resume/import/resume-merger';
 import { ResumeData } from '../../lib/resume/types';
+import { ImportFailureCode } from '../../lib/resume/import/import-types';
 import { ImportReview } from './ImportReview';
 import {
   Upload,
@@ -61,6 +62,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
     null
   );
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [errorCode, setErrorCode] = useState<ImportFailureCode | ''>('');
 
   const resetDialogState = useCallback(() => {
     setStep('ready');
@@ -70,6 +72,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
     setProgressMessage('');
     setParsedResult(null);
     setErrorMessage('');
+    setErrorCode('');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -103,6 +106,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
     extraction: Awaited<ReturnType<typeof extractResumeFile>>
   ) => {
     if (!extraction.success) {
+      setErrorCode(extraction.errorCode || 'EXTRACTION_FAILED');
       setErrorMessage(
         extraction.errorMessage ||
           'Unable to extract text from the selected document.'
@@ -117,6 +121,16 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
     await new Promise((r) => setTimeout(r, 60));
 
     const parsed = parseExtractedResume(extraction);
+
+    if (!parsed.isResume || parsed.failureCode === 'NOT_A_RESUME') {
+      setErrorCode('NOT_A_RESUME');
+      setErrorMessage(
+        parsed.rejectionReason ||
+          'This document does not appear to be a resume (NOT_A_RESUME). Please upload a CV or resume rather than an invoice, receipt, or unrelated document.'
+      );
+      setStep('error');
+      return;
+    }
 
     const hasAnyField =
       Boolean(
@@ -134,6 +148,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
       parsed.data.certifications.length > 0;
 
     if (!hasAnyField && parsed.rawText.trim().length < 25) {
+      setErrorCode('EXTRACTION_FAILED');
       setErrorMessage(
         'No recognizable resume text or fields could be extracted. Please try another PDF, Word (.docx), Markdown (.md), or Text (.txt) resume.'
       );
@@ -486,10 +501,20 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
           >
             <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-red-900">
-                  Could Not Import &ldquo;{selectedFileName || 'Document'}&rdquo;
-                </h3>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-bold text-red-900">
+                    Could Not Import &ldquo;{selectedFileName || 'Document'}&rdquo;
+                  </h3>
+                  {errorCode && (
+                    <span
+                      data-testid="import-error-code"
+                      className="px-2 py-0.5 text-[10px] font-mono font-bold bg-red-100 text-red-900 border border-red-300 rounded"
+                    >
+                      {errorCode}
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-red-800 leading-relaxed">
                   {errorMessage}
                 </p>

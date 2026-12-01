@@ -32,7 +32,9 @@ import {
   normalizeSingleDate,
   normalizeDateRange,
 } from './import/date-normalizer';
+import JSZip from 'jszip';
 import {
+  extractPageLinesAvoidingColumnMix,
   extractTextFromPdfBuffer,
   reconstructOcrPageLines,
 } from './import/pdf-extractor';
@@ -45,7 +47,11 @@ import {
   parseMammothHtmlToLines,
   extractTextFromDocxBuffer,
 } from './import/docx-extractor';
-import { parseExtractedResume } from './import/resume-parser';
+import {
+  detectSectionHeading,
+  parseExtractedResume,
+} from './import/resume-parser';
+import { getNormalizedSectionOrder } from '../../components/resume/templates/shared/template-helpers';
 import {
   applyReplaceResume,
   applyMergeResume,
@@ -322,9 +328,10 @@ test('PDF Extractor reads text-based PDF and rejects scanned/image-only PDF with
     'Scanned_Resume.pdf'
   );
   assert.equal(extractedScanned.success, false);
-  assert.equal(extractedScanned.errorCode, 'SCANNED_IMAGE_ONLY');
+  assert.equal(extractedScanned.errorCode, 'NO_TEXT_LAYER');
   assert.ok(
-    extractedScanned.errorMessage?.includes('scanned or image-only document')
+    extractedScanned.errorMessage?.includes('NO_TEXT_LAYER') &&
+      extractedScanned.errorMessage?.includes('scanned or image-only document')
   );
 });
 
@@ -678,5 +685,255 @@ Languages & Frameworks (Web): Figma, TypeScript, React, Design Systems
   assert.equal(current.experience[0].company, 'Linearity Labs');
   assert.equal(current.education[0].institution, 'Stanford University');
 });
+
+test('getNormalizedSectionOrder normalizes partial or reordered sections and Executive palette honors custom colors', () => {
+  assert.deepEqual(getNormalizedSectionOrder(['projects', 'experience']), [
+    'projects',
+    'experience',
+    'education',
+  ]);
+  assert.deepEqual(getNormalizedSectionOrder(undefined), [
+    'experience',
+    'education',
+    'projects',
+  ]);
+
+  const palette = deriveAccentPalette('#FF4F17', ACCENT_COLORS);
+  assert.equal(palette.hex, '#FF4F17');
+  assert.ok(palette.sidebarBg.startsWith('#'));
+  assert.ok(palette.borderHex.startsWith('#'));
+  assert.ok(getContrastRatio(palette.textHex, '#FFFFFF') >= 4.2);
+});
+
+test('2-column PDF columnSegments prevent left sidebar Certifications from bleeding into right column Summary and Experience', () => {
+  // Simulate 612pt wide PDF where Left sidebar (x=30..170) ends with Certifications
+  // and Right main column (x=220..560) contains Summary + Experience
+  const pdfItems = [
+    // Full-width top header
+    { str: 'Zara Siddiqui', x: 30, y: 760, width: 320, height: 18 },
+    { str: 'Principal Cloud Architect', x: 30, y: 740, width: 340, height: 12 },
+    // Left sidebar
+    { str: 'CONTACT', x: 30, y: 700, width: 80, height: 10 },
+    { str: 'zara@cloudarch.dev', x: 30, y: 685, width: 110, height: 9 },
+    { str: '+1 206 555 0182', x: 30, y: 670, width: 95, height: 9 },
+    { str: 'SKILLS', x: 30, y: 640, width: 60, height: 10 },
+    { str: 'Kubernetes, Terraform, AWS', x: 30, y: 625, width: 130, height: 9 },
+    { str: 'CERTIFICATIONS', x: 30, y: 595, width: 95, height: 10 },
+    { str: 'AWS Solutions Architect Pro', x: 30, y: 580, width: 135, height: 9 },
+    // Right column starting with Executive Profile + Work Experience
+    { str: 'EXECUTIVE PROFILE', x: 220, y: 700, width: 130, height: 11 },
+    {
+      str: 'Enterprise infrastructure architect delivering resilient multi-region systems.',
+      x: 220,
+      y: 682,
+      width: 320,
+      height: 10,
+    },
+    { str: 'EXPERIENCE', x: 220, y: 645, width: 90, height: 11 },
+    { str: 'Principal Architect | Nimbus Cloud Inc.', x: 220, y: 625, width: 240, height: 10 },
+    { str: '2021 - Present', x: 480, y: 625, width: 80, height: 10 },
+    { str: '• Designed active-active failover across 5 AWS regions.', x: 220, y: 608, width: 290, height: 10 },
+  ];
+
+  const colExtract = extractPageLinesAvoidingColumnMix(pdfItems, 612);
+  assert.equal(colExtract.isMultiColumn, true);
+  assert.ok(colExtract.segment);
+
+  const parsed = parseExtractedResume({
+    lines: colExtract.lines,
+    rawText: colExtract.lines.join('\n'),
+    fileName: 'Zara_TwoCol.pdf',
+    fileType: 'pdf',
+    hasComplexLayout: true,
+    hasTables: false,
+    extractedLinks: [],
+    photoNotice: 'Profile photo not imported. You can upload one manually.',
+    columnSegments: [colExtract.segment!],
+  });
+
+  assert.equal(parsed.data.personal.fullName, 'Zara Siddiqui');
+  assert.equal(parsed.data.personal.email, 'zara@cloudarch.dev');
+  assert.equal(parsed.data.certifications.length, 1);
+  assert.ok(parsed.data.summary.includes('Enterprise infrastructure architect'));
+  assert.equal(parsed.data.experience.length, 1);
+  assert.equal(parsed.data.experience[0].company, 'Nimbus Cloud Inc.');
+});
+
+test('DOCX ZIP extractor captures Word headers, floating text boxes (<w:txbxContent>), 2-col layout tables, and .rels hyperlinks', async () => {
+  const zip = new JSZip();
+
+  zip.file(
+    '[Content_Types].xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>
+</Types>`
+  );
+
+  zip.file(
+    '_rels/.rels',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`
+  );
+
+  zip.file(
+    'word/_rels/document.xml.rels',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>
+  <Relationship Id="rIdLink1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://linkedin.com/in/hassan-razak" TargetMode="External"/>
+  <Relationship Id="rIdLink2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://github.com/hassanrazak" TargetMode="External"/>
+</Relationships>`
+  );
+
+  // Candidate name & contact inside Word header (Mammoth skips this, JSZip captures it!)
+  zip.file(
+    'word/header1.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:r><w:t>Hassan Razak</w:t></w:r></w:p>
+  <w:p><w:r><w:t>Staff Security Engineer | hassan@secmail.io | +1 415 890 4411 | Seattle, WA</w:t></w:r></w:p>
+</w:hdr>`
+  );
+
+  // Word document with a floating text box inside mc:AlternateContent/mc:Fallback + body experience table
+  zip.file(
+    'word/document.xml',
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
+  <w:body>
+    <w:tbl>
+      <w:tr>
+        <w:tc>
+          <w:p><w:r><w:t>SKILLS</w:t></w:r></w:p>
+          <w:p><w:r><w:t>Go, Rust, Kubernetes, Threat Modeling</w:t></w:r></w:p>
+        </w:tc>
+        <w:tc>
+          <w:p><w:r><w:t>WORK EXPERIENCE</w:t></w:r></w:p>
+          <w:p><w:r><w:t>Lead Security Engineer @ ShieldOps | 2021 - Present</w:t></w:r></w:p>
+          <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>Hardened Kubernetes ingress across 120 production clusters.</w:t></w:r></w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <mc:AlternateContent>
+      <mc:Choice>
+        <w:txbxContent>
+          <w:p><w:r><w:t>CERTIFICATIONS</w:t></w:r></w:p>
+          <w:p><w:r><w:t>CISSP | ISC2 | 2022</w:t></w:r></w:p>
+        </w:txbxContent>
+      </mc:Choice>
+      <mc:Fallback>
+        <w:txbxContent>
+          <w:p><w:r><w:t>CERTIFICATIONS</w:t></w:r></w:p>
+          <w:p><w:r><w:t>CISSP | ISC2 | 2022</w:t></w:r></w:p>
+        </w:txbxContent>
+      </mc:Fallback>
+    </mc:AlternateContent>
+  </w:body>
+</w:document>`
+  );
+
+  const docxBuffer = await zip.generateAsync({ type: 'arraybuffer' });
+  const extracted = await extractTextFromDocxBuffer(docxBuffer, 'Hassan_Razak.docx');
+  assert.equal(extracted.success, true);
+  assert.equal(extracted.hasComplexLayout, true);
+  assert.ok(extracted.lines.some((l) => l.includes('Hassan Razak')));
+  assert.ok(extracted.extractedLinks.includes('https://linkedin.com/in/hassan-razak'));
+  assert.ok(extracted.extractedLinks.includes('https://github.com/hassanrazak'));
+
+  const parsed = parseExtractedResume(extracted);
+  assert.equal(parsed.data.personal.fullName, 'Hassan Razak');
+  assert.equal(parsed.data.personal.email, 'hassan@secmail.io');
+  assert.equal(parsed.data.personal.linkedin, 'linkedin.com/in/hassan-razak');
+  assert.ok(
+    (parsed.data.personal.customLinks || []).some(
+      (c) => c.url === 'github.com/hassanrazak'
+    )
+  );
+  assert.equal(parsed.data.experience.length, 1);
+  assert.equal(parsed.data.experience[0].jobTitle, 'Lead Security Engineer');
+  assert.equal(parsed.data.experience[0].company, 'ShieldOps');
+  assert.equal(parsed.data.skills.length, 4);
+  assert.equal(parsed.data.certifications.length, 1);
+  assert.equal(parsed.data.certifications[0].name, 'CISSP');
+});
+
+test('Parser handles spaced/numbered headings, inline headings, wrapped bullets, Company-first & Institution-first layouts, and combined metadata sections', () => {
+  assert.equal(detectSectionHeading('W O R K   E X P E R I E N C E'), 'experience');
+  assert.equal(detectSectionHeading('01 // EXPERIENCE'), 'experience');
+
+  const lines = [
+    'Tariq Al-Sayed',
+    'tariq@devworks.io',
+    'Summary: Distributed systems engineer with 7 years building low-latency data pipelines.',
+    'W O R K   E X P E R I E N C E',
+    'Stripe',
+    'Senior Backend Engineer | San Francisco, CA | Jan 2022 - Present',
+    '• Designed real-time ledger reconciliation jobs handling 40M daily events',
+    'across multi-region Kafka clusters with zero data loss.',
+    'Stripe Labs — Staff Platform Lead @ Horizon Fintech | 2019 - 2021',
+    '• Built automated developer tooling.',
+    'Education',
+    'ETH Zurich',
+    'M.Sc. in Computer Science | 2015 - 2017',
+    'GPA: 3.9/4.0, Summa Cum Laude',
+    'Skills, Credentials & Languages',
+    'Core Competencies: Go, TypeScript, PostgreSQL, Kafka',
+    'Languages: English (Fluent), German (Intermediate)',
+    'Credentials: AWS Certified DevOps Engineer | AWS | 2023',
+    'Projects',
+    'StreamPulse [Go, Apache Kafka]',
+    'High-throughput telemetry router supporting dynamic backpressure.',
+    '+44 7700 900777',
+  ];
+
+  const parsed = parseExtractedResume({
+    lines,
+    rawText: lines.join('\n'),
+    fileName: 'Tariq.txt',
+    fileType: 'txt',
+    hasComplexLayout: false,
+    hasTables: false,
+    extractedLinks: [],
+    photoNotice: 'Profile photo not imported. You can upload one manually.',
+  });
+
+  // Phone scanned even at bottom of file
+  assert.equal(parsed.data.personal.phone, '+44 7700 900777');
+  assert.ok(parsed.data.summary.includes('Distributed systems engineer'));
+
+  // Experience 1: Company-first "Stripe" + Role + wrapped lowercase bullet continuation
+  assert.equal(parsed.data.experience.length, 2);
+  assert.equal(parsed.data.experience[0].jobTitle, 'Senior Backend Engineer');
+  assert.equal(parsed.data.experience[0].company, 'Stripe');
+  assert.equal(parsed.data.experience[0].location, 'San Francisco, CA');
+  assert.equal(parsed.data.experience[0].achievements.length, 1);
+  assert.ok(
+    parsed.data.experience[0].achievements[0].includes(
+      'across multi-region Kafka clusters with zero data loss.'
+    )
+  );
+  assert.equal(parsed.diagnostics.unmappedLines.length, 0);
+
+  // Education: Institution-first + GPA kept out of institution/degree into description
+  assert.equal(parsed.data.education.length, 1);
+  assert.equal(parsed.data.education[0].degree, 'M.Sc. in Computer Science');
+  assert.equal(parsed.data.education[0].institution, 'ETH Zurich');
+  assert.ok(parsed.data.education[0].description.includes('GPA: 3.9/4.0'));
+
+  // Combined metadata routed cleanly
+  assert.ok(parsed.data.skills.includes('Kafka'));
+  assert.equal(parsed.data.languages.length, 2);
+  assert.equal(parsed.data.certifications.length, 1);
+  assert.equal(parsed.data.projects[0].title, 'StreamPulse');
+  assert.equal(parsed.data.projects[0].technologies, 'Go, Apache Kafka');
+});
+
 
 
