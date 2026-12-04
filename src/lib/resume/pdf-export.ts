@@ -26,16 +26,56 @@ interface VisualLinkBox {
   heightPx: number;
 }
 
-function normalizePdfTextEncoding(input: string): string {
-  return input
+const LATIN_EXTENDED_MAP: Record<string, string> = {
+  Ł: 'L',
+  ł: 'l',
+  Đ: 'D',
+  đ: 'd',
+  Ø: 'O',
+  ø: 'o',
+  Œ: 'OE',
+  œ: 'oe',
+  ẞ: 'SS',
+  ı: 'i',
+  İ: 'I',
+  '€': 'EUR ',
+  '₹': 'INR ',
+  '₽': 'RUB ',
+  '₩': 'KRW ',
+  '₺': 'TRY ',
+  '₦': 'NGN ',
+  '₫': 'VND ',
+};
+
+export function normalizePdfTextEncoding(input: string): string {
+  const mapped = input
     .replace(/\u00A0/g, ' ')
     .replace(/[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25AB\u25CF\u25CB▪▫●◦‣⁃]/g, '-')
     .replace(/[—–]/g, '-')
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
+    .replace(/[^\x00-\xFF]/g, (ch) => {
+      if (LATIN_EXTENDED_MAP[ch]) return LATIN_EXTENDED_MAP[ch];
+      const folded = ch.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+      return /[\x20-\xFF]/.test(folded) ? folded : ' ';
+    });
+
+  return mapped
     .replace(/[^\x20-\xFF]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export interface PdfBlockBound {
+  top: number;
+  bottom: number;
+  height: number;
+}
+
+export interface PdfPageSlice {
+  topPx: number;
+  heightPx: number;
+  destOffsetYPx: number;
 }
 
 function collectVisualTextRunsAndLinks(container: HTMLElement): {
@@ -220,60 +260,114 @@ async function waitForImagesAndFonts(container: HTMLElement): Promise<void> {
 }
 
 /**
- * Computes safe vertical split offsets (in CSS px relative to container top)
- * so multipage resumes break cleanly between [data-pdf-block] elements instead of slicing text.
+ * Pure, unit-testable page-slicing planner that avoids cutting inside atomic blocks
+ * and reserves clean top/bottom breathing padding on continuation pages (page 2+).
  */
-function computePageSlices(
-  container: HTMLElement,
-  totalHeightPx: number
-): Array<{ topPx: number; heightPx: number }> {
-  const pageHeight = A4_HEIGHT_PX;
+export function computePageSlicesFromBounds(
+  blockBounds: PdfBlockBound[],
+  totalHeightPx: number,
+  pageHeight: number = A4_HEIGHT_PX
+): PdfPageSlice[] {
   if (totalHeightPx <= pageHeight + 8) {
-    return [{ topPx: 0, heightPx: Math.max(totalHeightPx, pageHeight) }];
+    return [{ topPx: 0, heightPx: Math.max(totalHeightPx, pageHeight), destOffsetYPx: 0 }];
   }
 
-  const containerRect = container.getBoundingClientRect();
-  const blocks = Array.from(container.querySelectorAll<HTMLElement>('[data-pdf-block]'));
-  const blockBounds = blocks
-    .map((el) => {
-      const rect = el.getBoundingClientRect();
-      return {
-        top: Math.round(rect.top - containerRect.top),
-        bottom: Math.round(rect.bottom - containerRect.top),
-        height: Math.round(rect.height),
-      };
-    })
-    .filter((b) => b.height > 8 && b.height < pageHeight * 0.75)
+  const sortedBlocks = blockBounds
+    .filter((b) => b.height > 8 && b.height < pageHeight * 0.92)
     .sort((a, b) => a.top - b.top);
 
-  const slices: Array<{ topPx: number; heightPx: number }> = [];
+  const slices: PdfPageSlice[] = [];
   let currentTop = 0;
 
   while (currentTop < totalHeightPx - 12) {
+    const isContinuationPage = slices.length > 0;
+    const destOffsetYPx = isContinuationPage ? 24 : 0;
+    const bottomBufferPx = 20;
+    const usableCapacity = isContinuationPage
+      ? pageHeight - destOffsetYPx - bottomBufferPx
+      : pageHeight - bottomBufferPx;
+
     const remaining = totalHeightPx - currentTop;
-    if (remaining <= pageHeight + 8) {
-      slices.push({ topPx: currentTop, heightPx: remaining });
+    if (remaining <= pageHeight - destOffsetYPx + 8) {
+      slices.push({
+        topPx: currentTop,
+        heightPx: remaining,
+        destOffsetYPx,
+      });
       break;
     }
 
-    const idealCut = currentTop + pageHeight;
+    const idealCut = currentTop + usableCapacity;
     let safeCut = idealCut;
 
-    // Check if any atomic block straddles idealCut
-    const straddlingBlock = blockBounds.find(
-      (b) => b.top < idealCut - 4 && b.bottom > idealCut + 4 && b.top > currentTop + 140
+    // Pick the earliest block straddling idealCut so content stays intact above the page break
+    const straddlingBlock = sortedBlocks.find(
+      (b) => b.top < idealCut - 4 && b.bottom > idealCut + 4 && b.top > currentTop + 96
     );
 
     if (straddlingBlock) {
-      safeCut = Math.max(currentTop + 200, straddlingBlock.top - 8);
+      safeCut = Math.max(currentTop + 120, straddlingBlock.top - 6);
     }
 
     const sliceHeight = safeCut - currentTop;
-    slices.push({ topPx: currentTop, heightPx: sliceHeight });
+    slices.push({
+      topPx: currentTop,
+      heightPx: sliceHeight,
+      destOffsetYPx,
+    });
     currentTop = safeCut;
   }
 
   return slices;
+}
+
+function computePageSlices(
+  container: HTMLElement,
+  totalHeightPx: number
+): PdfPageSlice[] {
+  const containerRect = container.getBoundingClientRect();
+  const blocks = Array.from(container.querySelectorAll<HTMLElement>('[data-pdf-block]'));
+  const blockBounds: PdfBlockBound[] = blocks.map((el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      top: Math.round(rect.top - containerRect.top),
+      bottom: Math.round(rect.bottom - containerRect.top),
+      height: Math.round(rect.height),
+    };
+  });
+  return computePageSlicesFromBounds(blockBounds, totalHeightPx, A4_HEIGHT_PX);
+}
+
+interface SidebarFillRegion {
+  leftPx: number;
+  widthPx: number;
+  backgroundColor: string;
+}
+
+function detectSidebarRegion(container: HTMLElement): SidebarFillRegion | null {
+  if (typeof window === 'undefined') return null;
+  const sidebarEl = container.querySelector<HTMLElement>('[data-pdf-sidebar="true"]');
+  if (!sidebarEl) return null;
+
+  const computedBg = window.getComputedStyle(sidebarEl).backgroundColor;
+  if (
+    !computedBg ||
+    computedBg === 'transparent' ||
+    computedBg === 'rgba(0, 0, 0, 0)' ||
+    computedBg === 'rgb(255, 255, 255)'
+  ) {
+    return null;
+  }
+
+  const containerRect = container.getBoundingClientRect();
+  const sidebarRect = sidebarEl.getBoundingClientRect();
+  if (sidebarRect.width <= 1) return null;
+
+  return {
+    leftPx: Math.max(0, Math.round(sidebarRect.left - containerRect.left)),
+    widthPx: Math.round(sidebarRect.width),
+    backgroundColor: computedBg,
+  };
 }
 
 export async function exportResumeToPdf(
@@ -299,7 +393,8 @@ export async function exportResumeToPdf(
   }
 
   let measuredHeight = A4_HEIGHT_PX;
-  let slices: Array<{ topPx: number; heightPx: number }> = [];
+  let slices: PdfPageSlice[] = [];
+  let sidebarRegion: SidebarFillRegion | null = null;
   let visualTextLayer: { textRuns: VisualTextRun[]; linkBoxes: VisualLinkBox[] } = {
     textRuns: [],
     linkBoxes: [],
@@ -315,6 +410,7 @@ export async function exportResumeToPdf(
     const scale = 2; // Crisp 2x retina capture
 
     slices = computePageSlices(exportElement, measuredHeight);
+    sidebarRegion = detectSidebarRegion(exportElement);
     visualTextLayer = collectVisualTextRunsAndLinks(exportElement);
 
     fullCanvas = await html2canvas(exportElement, {
@@ -377,17 +473,6 @@ export async function exportResumeToPdf(
     compress: true,
   });
 
-  // Sample bottom-left pixel so sidebar templates maintain continuous sidebar background color on page 2+
-  const fullCtx = fullCanvas.getContext('2d');
-  let leftEdgeColor = '#FFFFFF';
-  if (fullCtx) {
-    const sampleY = Math.min(fullCanvas.height - 1, Math.max(0, (measuredHeight - 20) * scale));
-    const pixel = fullCtx.getImageData(16 * scale, sampleY, 1, 1).data;
-    if (pixel[3] > 0) {
-      leftEdgeColor = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
-    }
-  }
-
   const pxToMmX = A4_WIDTH_MM / A4_WIDTH_PX;
   const pxToMmY = A4_HEIGHT_MM / A4_HEIGHT_PX;
 
@@ -410,20 +495,24 @@ export async function exportResumeToPdf(
     pageCtx.fillStyle = '#FFFFFF';
     pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
 
-    // If the template has a colored left sidebar (like Modern Professional), extend sidebar background to bottom of page
-    if (leftEdgeColor !== 'rgb(255, 255, 255)' && leftEdgeColor !== '#FFFFFF') {
-      const sidebarEl = exportElement.querySelector<HTMLElement>('[data-pdf-sidebar]');
-      if (sidebarEl) {
-        const sidebarWidthPx = sidebarEl.offsetWidth;
-        pageCtx.fillStyle = leftEdgeColor;
-        pageCtx.fillRect(0, 0, sidebarWidthPx * scale, pageCanvas.height);
-      }
+    // Extend left or right sidebar background cleanly to the full page height
+    if (sidebarRegion) {
+      pageCtx.fillStyle = sidebarRegion.backgroundColor;
+      pageCtx.fillRect(
+        sidebarRegion.leftPx * scale,
+        0,
+        sidebarRegion.widthPx * scale,
+        pageCanvas.height
+      );
     }
 
     const sourceY = Math.round(slice.topPx * scale);
+    const destY = Math.round(slice.destOffsetYPx * scale);
+    const maxDestH = pageCanvas.height - destY;
     const sourceH = Math.min(
       Math.round(slice.heightPx * scale),
-      fullCanvas.height - sourceY
+      fullCanvas.height - sourceY,
+      maxDestH
     );
 
     if (sourceH > 0) {
@@ -434,7 +523,7 @@ export async function exportResumeToPdf(
         fullCanvas.width,
         sourceH,
         0,
-        0,
+        destY,
         pageCanvas.width,
         sourceH
       );
@@ -443,16 +532,21 @@ export async function exportResumeToPdf(
     const pageDataUrl = pageCanvas.toDataURL('image/jpeg', 0.95);
     pdf.addImage(pageDataUrl, 'JPEG', 0, 0, A4_WIDTH_MM, A4_HEIGHT_MM, undefined, 'FAST');
 
-    // Overlay an invisible selectable text layer + clickable hyperlinks for ATS & instant re-import
+    // Overlay an invisible selectable text layer + clickable hyperlinks using vertical midpoint ownership
     pdf.setFont('helvetica', 'normal');
+    const sliceStart = slice.topPx;
+    const sliceEnd = slice.topPx + slice.heightPx;
+    const isLastSlice = i === slices.length - 1;
+
     for (const run of visualTextLayer.textRuns) {
-      if (run.topPx < slice.topPx - 4 || run.topPx >= slice.topPx + slice.heightPx - 4) {
+      const midY = run.topPx + run.heightPx * 0.5;
+      if (midY < sliceStart || (!isLastSlice && midY >= sliceEnd)) {
         continue;
       }
       const xMm = Math.max(0, run.leftPx * pxToMmX);
       const yMm = Math.max(
         2,
-        (run.topPx - slice.topPx + run.heightPx * 0.78) * pxToMmY
+        (run.topPx - sliceStart + slice.destOffsetYPx + run.heightPx * 0.78) * pxToMmY
       );
       const fontSizePt = Math.max(6, Math.min(28, run.fontSizePx * 0.75));
       pdf.setFontSize(fontSizePt);
@@ -460,11 +554,12 @@ export async function exportResumeToPdf(
     }
 
     for (const link of visualTextLayer.linkBoxes) {
-      if (link.topPx < slice.topPx - 4 || link.topPx >= slice.topPx + slice.heightPx - 4) {
+      const midY = link.topPx + link.heightPx * 0.5;
+      if (midY < sliceStart || (!isLastSlice && midY >= sliceEnd)) {
         continue;
       }
       const xMm = Math.max(0, link.leftPx * pxToMmX);
-      const yMm = Math.max(0, (link.topPx - slice.topPx) * pxToMmY);
+      const yMm = Math.max(0, (link.topPx - sliceStart + slice.destOffsetYPx) * pxToMmY);
       const wMm = Math.max(2, link.widthPx * pxToMmX);
       const hMm = Math.max(2, link.heightPx * pxToMmY);
       pdf.link(xMm, yMm, wMm, hMm, { url: link.url });

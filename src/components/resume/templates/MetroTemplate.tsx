@@ -169,13 +169,13 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
                 data-pdf-block
                 className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70"
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[12px] font-bold text-slate-950">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <h3 className="text-[12px] font-bold text-slate-950 min-w-0 break-words">
                     {proj.title}
                   </h3>
                   {proj.url.trim() && (
                     <span
-                      className="text-[10.5px] font-semibold"
+                      className="text-[10.5px] font-semibold min-w-0 break-all"
                       style={{ color: palette.textHex }}
                     >
                       {proj.url}
@@ -216,15 +216,17 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
             />
           )}
           <div>
-            <span
-              className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] px-2 py-0.5 rounded-xs mb-2"
-              style={{
-                backgroundColor: palette.hex,
-                color: palette.onAccentText,
-              }}
-            >
-              {personal.jobTitle || 'Creative & Product Leader'}
-            </span>
+            {personal.jobTitle.trim() && (
+              <span
+                className="inline-block text-[10px] font-bold uppercase tracking-[0.2em] px-2 py-0.5 rounded-xs mb-2"
+                style={{
+                  backgroundColor: palette.hex,
+                  color: palette.onAccentText,
+                }}
+              >
+                {personal.jobTitle}
+              </span>
+            )}
             <h1 className="text-[27px] font-black tracking-tight leading-none">
               {personal.fullName || 'Your Full Name'}
             </h1>
@@ -257,7 +259,7 @@ export const MetroTemplate: React.FC<TemplateProps> = ({ data }) => {
             borderColor: palette.borderHex,
           }}
         >
-          <p className="text-[11.5px] leading-[1.6] text-slate-800 font-medium">
+          <p className="text-[11.5px] leading-[1.6] text-slate-800 font-medium whitespace-pre-line">
             {summary}
           </p>
         </section>

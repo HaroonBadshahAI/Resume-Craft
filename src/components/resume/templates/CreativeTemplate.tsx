@@ -183,13 +183,13 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
                 className="p-3.5 rounded-lg border border-slate-200/90 space-y-1"
                 data-pdf-block
               >
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-[13.5px] font-bold text-slate-900">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <h3 className="text-[13.5px] font-bold text-slate-900 min-w-0 break-words">
                     {proj.title}
                   </h3>
                   {proj.url.trim() && (
                     <span
-                      className="text-[11px] font-medium"
+                      className="text-[11px] font-medium min-w-0 break-all"
                       style={{ color: palette.textHex }}
                     >
                       {proj.url}
@@ -225,17 +225,19 @@ export const CreativeTemplate: React.FC<TemplateProps> = ({ data }) => {
         data-pdf-block
       >
         <div className="flex-1 space-y-2">
-          <div
-            className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-[0.16em]"
-            style={{
-              backgroundColor: isLightBanner
-                ? 'rgba(15, 23, 42, 0.12)'
-                : 'rgba(255, 255, 255, 0.16)',
-              color: headerText,
-            }}
-          >
-            {personal.jobTitle || 'Creative Professional'}
-          </div>
+          {personal.jobTitle.trim() && (
+            <div
+              className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-[0.16em]"
+              style={{
+                backgroundColor: isLightBanner
+                  ? 'rgba(15, 23, 42, 0.12)'
+                  : 'rgba(255, 255, 255, 0.16)',
+                color: headerText,
+              }}
+            >
+              {personal.jobTitle}
+            </div>
+          )}
           <h1
             className="text-[30px] font-extrabold tracking-tight leading-tight"
             style={{ color: headerText }}

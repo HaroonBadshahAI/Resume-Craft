@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 const STUDIO_INPUT_CLASS =
-  'w-full px-3 py-2 text-sm bg-slate-50/75 hover:bg-slate-50 focus:bg-white border border-slate-200/90 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors';
+  'w-full px-3 py-2 text-sm bg-[#FAFAF7] dark:bg-[#0B1020] hover:bg-slate-50 dark:hover:bg-[#18223A] focus:bg-white dark:focus:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/20 dark:focus:ring-[#748FFC]/30 focus:border-[#3B5BDB] dark:focus:border-[#748FFC] transition-colors';
 
 export const ExperienceSection: React.FC = () => {
   const experience = useResumeStore((s) => s.resume.experience);
@@ -73,19 +73,19 @@ export const ExperienceSection: React.FC = () => {
   return (
     <section
       id="editor-experience"
-      className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+      className="bg-white dark:bg-[#121A2E] rounded-2xl border border-[#E5E7EB] dark:border-[#243049] p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#243049] pb-3.5">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-[15px] font-bold text-slate-950 tracking-tight">
+            <h2 className="text-[15px] font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
               Work Experience
             </h2>
             <span className="text-xs font-mono tabular-nums text-slate-400">
               {experience.length}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
             Drag roles to reorder or collapse entries while editing multi-role resumes.
           </p>
         </div>
@@ -93,7 +93,7 @@ export const ExperienceSection: React.FC = () => {
         <button
           type="button"
           onClick={addExperience}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Experience</span>
@@ -101,23 +101,23 @@ export const ExperienceSection: React.FC = () => {
       </div>
 
       {experience.length === 0 ? (
-        <div className="py-8 text-center border border-dashed border-slate-200 rounded-xl space-y-2">
+        <div className="py-8 text-center border border-dashed border-[#E5E7EB] dark:border-[#243049] rounded-xl space-y-2">
           <Briefcase className="w-6 h-6 text-slate-400 mx-auto" />
-          <p className="text-sm font-medium text-slate-700">No work experience entries yet</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">No work experience entries yet</p>
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
             Add your current and past positions to showcase your career progression.
           </p>
           <button
             type="button"
             onClick={addExperience}
-            className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-slate-200 dark:hover:bg-[#243049] rounded-lg transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add First Role</span>
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-slate-200/80">
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#243049]">
           {experience.map((exp, idx) => {
             const formattedRange = formatDateRange(
               exp.startDate,
@@ -166,7 +166,7 @@ export const ExperienceSection: React.FC = () => {
                           isCollapsed ? '-rotate-90' : ''
                         }`}
                       />
-                      <span className="text-xs font-bold text-slate-900 truncate">
+                      <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                         {exp.jobTitle || `Position #${idx + 1}`}
                         {exp.company ? ` · ${exp.company}` : ''}
                       </span>
@@ -188,7 +188,7 @@ export const ExperienceSection: React.FC = () => {
                           onClick={() => reorderExperience(idx, idx - 1)}
                           aria-label={`Move experience ${idx + 1} up`}
                           title="Move up"
-                          className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 rounded transition-colors cursor-pointer"
+                          className="p-1 text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] disabled:opacity-30 rounded transition-colors cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -199,7 +199,7 @@ export const ExperienceSection: React.FC = () => {
                           onClick={() => reorderExperience(idx, idx + 1)}
                           aria-label={`Move experience ${idx + 1} down`}
                           title="Move down"
-                          className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-30 rounded transition-colors cursor-pointer"
+                          className="p-1 text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] disabled:opacity-30 rounded transition-colors cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -210,7 +210,7 @@ export const ExperienceSection: React.FC = () => {
                       type="button"
                       onClick={() => deleteExperience(exp.id)}
                       aria-label={`Delete Experience ${exp.jobTitle || idx + 1}`}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:text-[#E03131] dark:hover:text-[#FF6B6B] hover:bg-red-50 dark:hover:bg-red-950/40 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Delete Experience</span>
@@ -225,7 +225,7 @@ export const ExperienceSection: React.FC = () => {
                       <div className="space-y-1">
                         <label
                           htmlFor={`exp-title-${exp.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-[#475569] dark:text-[#CBD5E1]"
                         >
                           Job Title
                         </label>
@@ -244,7 +244,7 @@ export const ExperienceSection: React.FC = () => {
                       <div className="space-y-1">
                         <label
                           htmlFor={`exp-company-${exp.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-[#475569] dark:text-[#CBD5E1]"
                         >
                           Company
                         </label>
@@ -263,7 +263,7 @@ export const ExperienceSection: React.FC = () => {
                       <div className="space-y-1 sm:col-span-2">
                         <label
                           htmlFor={`exp-location-${exp.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-[#475569] dark:text-[#CBD5E1]"
                         >
                           Location
                         </label>
@@ -282,7 +282,7 @@ export const ExperienceSection: React.FC = () => {
                       <div className="space-y-1">
                         <label
                           htmlFor={`exp-start-${exp.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-[#475569] dark:text-[#CBD5E1]"
                         >
                           Start Month / Year
                         </label>
@@ -298,7 +298,7 @@ export const ExperienceSection: React.FC = () => {
                       <div className="space-y-1">
                         <label
                           htmlFor={`exp-end-${exp.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-[#475569] dark:text-[#CBD5E1]"
                         >
                           End Month / Year
                         </label>
@@ -316,14 +316,14 @@ export const ExperienceSection: React.FC = () => {
 
                     {/* Currently Working Checkbox */}
                     <div className="flex items-center justify-between pt-0.5">
-                      <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] dark:text-[#CBD5E1] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={exp.isCurrent}
                           onChange={(e) =>
                             updateExperience(exp.id, { isCurrent: e.target.checked })
                           }
-                          className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                          className="w-4 h-4 rounded border-[#E5E7EB] dark:border-[#243049] text-[#3B5BDB] focus:ring-[#3B5BDB] cursor-pointer"
                         />
                         <span>Currently working here (displays &ldquo;Present&rdquo;)</span>
                       </label>
@@ -332,16 +332,16 @@ export const ExperienceSection: React.FC = () => {
                     {/* Achievement Bullets */}
                     <div className="space-y-2.5 pt-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-slate-600">
+                        <span className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">
                           Key Achievements &amp; Responsibilities
                         </span>
 
                         <button
                           type="button"
                           onClick={() => improveExperienceBullets(exp.id)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-slate-200/80 dark:hover:bg-[#243049] rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          <Wand2 className="w-3.5 h-3.5 text-indigo-600" />
+                          <Wand2 className="w-3.5 h-3.5 text-[#3B5BDB] dark:text-[#748FFC]" />
                           <span>Improve Bullets</span>
                         </button>
                       </div>
@@ -349,7 +349,7 @@ export const ExperienceSection: React.FC = () => {
                       <div className="space-y-2">
                         {exp.achievements.map((bullet, bIndex) => (
                           <div key={bIndex} className="flex items-start gap-2">
-                            <span className="text-slate-300 font-bold text-sm mt-2 select-none">
+                            <span className="text-slate-300 dark:text-slate-600 font-bold text-sm mt-2 select-none">
                               •
                             </span>
                             <input
@@ -360,13 +360,13 @@ export const ExperienceSection: React.FC = () => {
                                 updateExperienceBullet(exp.id, bIndex, e.target.value)
                               }
                               placeholder="e.g. Led integrated marketing campaigns across search and social channels."
-                              className="flex-1 px-3 py-2 text-sm bg-slate-50/75 hover:bg-slate-50 focus:bg-white border border-slate-200/90 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+                              className="flex-1 px-3 py-2 text-sm bg-[#FAFAF7] dark:bg-[#0B1020] hover:bg-slate-50 dark:hover:bg-[#18223A] focus:bg-white dark:focus:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/20 dark:focus:ring-[#748FFC]/30 focus:border-[#3B5BDB] dark:focus:border-[#748FFC] transition-colors"
                             />
                             <button
                               type="button"
                               onClick={() => removeExperienceBullet(exp.id, bIndex)}
                               aria-label={`Remove bullet ${bIndex + 1}`}
-                              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                              className="p-2 text-slate-400 hover:text-[#E03131] dark:hover:text-[#FF6B6B] hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -377,7 +377,7 @@ export const ExperienceSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => addExperienceBullet(exp.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#18223A] hover:bg-[#F3F4F0] dark:hover:bg-[#243049] border border-[#E5E7EB] dark:border-[#243049] rounded-lg transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add Bullet</span>

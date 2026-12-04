@@ -169,12 +169,12 @@ export const ClassicTemplate: React.FC<TemplateProps> = ({ data }) => {
           <div className="space-y-3">
             {validProjects.map((proj) => (
               <div key={proj.id} className="space-y-0.5" data-pdf-block>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-[13.5px] font-bold text-slate-900">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                  <h3 className="text-[13.5px] font-bold text-slate-900 min-w-0 break-words">
                     {proj.title}
                   </h3>
                   {proj.url.trim() && (
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-slate-500 min-w-0 break-all">
                       {proj.url}
                     </span>
                   )}

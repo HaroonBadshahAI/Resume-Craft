@@ -15,6 +15,7 @@ import { MetroTemplate } from './templates/MetroTemplate';
 interface ResumeDocumentProps {
   data: ResumeData;
   showPageGuides?: boolean;
+  pageCount?: number;
 }
 
 /**
@@ -23,7 +24,7 @@ interface ResumeDocumentProps {
  * 2. The off-screen unscaled A4 PDF export container
  */
 export const ResumeDocument = forwardRef<HTMLDivElement, ResumeDocumentProps>(
-  ({ data, showPageGuides = false }, ref) => {
+  ({ data, showPageGuides = false, pageCount = 2 }, ref) => {
     const renderSelectedTemplate = () => {
       switch (data.selectedTemplate) {
         case 'modern':
@@ -51,6 +52,10 @@ export const ResumeDocument = forwardRef<HTMLDivElement, ResumeDocumentProps>(
       }
     };
 
+    const guidePages = showPageGuides
+      ? Array.from({ length: Math.max(1, pageCount - 1) }, (_, idx) => idx + 1)
+      : [];
+
     return (
       <div
         ref={ref}
@@ -65,18 +70,19 @@ export const ResumeDocument = forwardRef<HTMLDivElement, ResumeDocumentProps>(
       >
         {renderSelectedTemplate()}
 
-        {/* Optional visual page-break indicator line in live preview when content exceeds 1 A4 page */}
-        {showPageGuides && (
+        {/* Optional visual page-break indicator lines in live preview when content exceeds 1 A4 page */}
+        {guidePages.map((pageNumber) => (
           <div
+            key={pageNumber}
             aria-hidden="true"
             className="pointer-events-none absolute left-0 right-0 border-b-2 border-dashed border-indigo-400/50 flex justify-end pr-3"
-            style={{ top: `${A4_HEIGHT_PX}px` }}
+            style={{ top: `${pageNumber * A4_HEIGHT_PX}px` }}
           >
             <span className="bg-indigo-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-t">
-              Page 1 End (A4 Boundary)
+              Page {pageNumber} End (A4 Boundary)
             </span>
           </div>
-        )}
+        ))}
       </div>
     );
   }

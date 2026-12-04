@@ -171,7 +171,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
                   className="border-t-2 pt-2"
                   style={{ borderColor: palette.hex }}
                 >
-                  <h3 className="text-[12px] font-bold text-slate-950">
+                  <h3 className="text-[12px] font-bold text-slate-950 min-w-0 break-words">
                     {proj.title}
                   </h3>
                   {proj.technologies.trim() && (
@@ -220,9 +220,11 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
           <h1 className="text-[32px] font-black tracking-tight text-slate-950 leading-[1.05]">
             {personal.fullName || 'Your Full Name'}
           </h1>
-          <p className="text-[14px] font-medium text-slate-600 mt-1.5">
-            {personal.jobTitle || 'Professional Title'}
-          </p>
+          {personal.jobTitle.trim() && (
+            <p className="text-[14px] font-medium text-slate-600 mt-1.5">
+              {personal.jobTitle}
+            </p>
+          )}
         </div>
 
         <div className="col-span-4 border-l border-slate-200 pl-4 flex flex-col justify-between gap-3">
@@ -264,7 +266,7 @@ export const SwissTemplate: React.FC<TemplateProps> = ({ data }) => {
               </h2>
             </div>
             <div className="col-span-9">
-              <p className="text-[12px] leading-[1.62] text-slate-800 font-normal">
+              <p className="text-[12px] leading-[1.62] text-slate-800 font-normal whitespace-pre-line">
                 {summary}
               </p>
             </div>

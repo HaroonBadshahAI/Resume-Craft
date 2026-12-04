@@ -179,18 +179,18 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
   return (
     <div
       data-testid="design-studio-panel"
-      className="relative min-h-0 flex-1 flex flex-col bg-[#F8FAFC] overflow-hidden"
+      className="relative min-h-0 flex-1 flex flex-col bg-[#FAFAF7] dark:bg-[#0B1020] overflow-hidden"
     >
       {/* Sticky Panel Header (Desktop) */}
-      <div className="hidden lg:flex lg:sticky lg:top-0 z-10 h-11 px-4 lg:px-5 bg-white border-b border-slate-200/90 items-center justify-between gap-2 shrink-0">
+      <div className="hidden lg:flex lg:sticky lg:top-0 z-10 h-11 px-4 lg:px-5 bg-white dark:bg-[#121A2E] border-b border-[#E5E7EB] dark:border-[#243049] items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-xs font-bold text-slate-950 tracking-tight truncate">
+          <h2 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight truncate">
             Design &amp; Appearance
           </h2>
-          <span aria-hidden="true" className="text-slate-300 text-xs">
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600 text-xs">
             ·
           </span>
-          <span className="text-xs text-slate-500 truncate">
+          <span className="text-xs text-[#475569] dark:text-[#CBD5E1] truncate">
             Live preview updates as you customize
           </span>
         </div>
@@ -201,7 +201,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
               type="button"
               data-testid="open-templates-btn"
               onClick={onOpenFullGalleryModal}
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Maximize2 className="w-3 h-3" />
               <span>Expanded View</span>
@@ -215,7 +215,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
               onClick={onCollapseSidebar}
               title="Collapse studio sidebar"
               aria-label="Collapse studio sidebar"
-              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-950 hover:bg-slate-100 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />
               <span>Hide</span>
@@ -230,17 +230,17 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
         <section
           aria-labelledby="design-color-heading"
           data-testid="design-color-section"
-          className="bg-white rounded-xl border border-slate-200/90 p-5 space-y-4"
+          className="bg-white dark:bg-[#121A2E] rounded-xl border border-[#E5E7EB] dark:border-[#243049] p-5 space-y-4"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3
                 id="design-color-heading"
-                className="text-[15px] font-bold text-slate-950 tracking-tight"
+                className="text-[15px] font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight"
               >
                 Accent Color
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
                 Choose a curated palette or pick any custom hex color for headings and accents.
               </p>
             </div>
@@ -249,9 +249,9 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
               type="button"
               data-testid="random-accent-color-button"
               onClick={handleShuffleColor}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-slate-200/80 dark:hover:bg-[#243049] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Shuffle className="w-3.5 h-3.5 text-slate-600" />
+              <Shuffle className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1]" />
               <span>Shuffle</span>
             </button>
           </div>
@@ -289,15 +289,15 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
           </div>
 
           {/* Custom Color Spectrum & Hex Input */}
-          <div className="pt-3.5 border-t border-slate-100 space-y-2">
+          <div className="pt-3.5 border-t border-[#E5E7EB] dark:border-[#243049] space-y-2">
             <div className="flex items-center justify-between text-xs">
               <label
                 htmlFor="design-custom-hex-input"
-                className="font-medium text-slate-600"
+                className="font-medium text-[#475569] dark:text-[#CBD5E1]"
               >
                 Custom Color &amp; Hex Code
               </label>
-              <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+              <span className="font-mono text-[11px] text-[#475569] dark:text-[#CBD5E1] tabular-nums">
                 Active: {activePalette.name === activePalette.hex ? 'Custom' : activePalette.name} ·{' '}
                 {activePalette.hex}
               </span>
@@ -305,7 +305,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
 
             <div className="flex items-center gap-2.5">
               <label
-                className="relative w-11 h-9 rounded-lg border border-slate-300 overflow-hidden cursor-pointer shrink-0 flex items-center justify-center"
+                className="relative w-11 h-9 rounded-lg border border-[#E5E7EB] dark:border-[#243049] overflow-hidden cursor-pointer shrink-0 flex items-center justify-center"
                 title="Open color spectrum picker"
                 style={{ backgroundColor: activePalette.hex }}
               >
@@ -331,12 +331,12 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                 placeholder="#4F46E5"
                 spellCheck={false}
                 maxLength={7}
-                className="flex-1 h-9 px-3 text-xs font-mono uppercase rounded-lg border border-slate-200/90 bg-slate-50/75 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+                className="flex-1 h-9 px-3 text-xs font-mono uppercase rounded-lg border border-[#E5E7EB] dark:border-[#243049] bg-[#FAFAF7] dark:bg-[#0B1020] focus:bg-white dark:focus:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/20 dark:focus:ring-[#748FFC]/30 focus:border-[#3B5BDB] dark:focus:border-[#748FFC] transition-colors"
               />
             </div>
 
             {hexError && (
-              <p className="text-xs font-medium text-rose-600" role="alert">
+              <p className="text-xs font-medium text-[#E03131] dark:text-[#FF6B6B]" role="alert">
                 {hexError}
               </p>
             )}
@@ -347,17 +347,17 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
         <section
           aria-labelledby="design-templates-heading"
           data-testid="design-templates-section"
-          className="bg-white rounded-xl border border-slate-200/90 p-5 space-y-4"
+          className="bg-white dark:bg-[#121A2E] rounded-xl border border-[#E5E7EB] dark:border-[#243049] p-5 space-y-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3
                 id="design-templates-heading"
-                className="text-[15px] font-bold text-slate-950 tracking-tight"
+                className="text-[15px] font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight"
               >
                 Templates
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
                 Switch layouts anytime without losing your content.
               </p>
             </div>
@@ -366,7 +366,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
             <div
               role="tablist"
               aria-label="Template categories"
-              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg self-start sm:self-auto shrink-0"
+              className="inline-flex items-center gap-0.5 p-0.5 bg-[#F3F4F0] dark:bg-[#18223A] rounded-lg self-start sm:self-auto shrink-0"
             >
               {filterTabs.map((tab) => {
                 const active = categoryFilter === tab.id;
@@ -380,8 +380,8 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                     onClick={() => setCategoryFilter(tab.id)}
                     className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-white text-slate-950 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-950'
+                        ? 'bg-white dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] shadow-2xs'
+                        : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
                     {tab.label}
@@ -403,8 +403,8 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                   onClick={() => setTemplate(tpl.id as TemplateId)}
                   className={`text-left rounded-xl border p-3 flex flex-col gap-2.5 transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-slate-950 bg-slate-50/70 ring-1 ring-slate-950'
-                      : 'border-slate-200/90 bg-white hover:border-slate-400'
+                      ? 'border-[#3B5BDB] dark:border-[#748FFC] bg-[#F3F4F0]/70 dark:bg-[#18223A] ring-1 ring-[#3B5BDB] dark:ring-[#748FFC]'
+                      : 'border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] hover:border-slate-400 dark:hover:border-slate-500'
                   }`}
                 >
                   <TemplateMiniThumbnail
@@ -415,16 +415,16 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
 
                   <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-950 truncate">
+                      <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                         {tpl.name}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5 truncate">
                         {tpl.badge} · {tpl.tagline}
                       </div>
                     </div>
 
                     {isSelected && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 whitespace-nowrap shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#748FFC] whitespace-nowrap shrink-0">
                         <Check className="w-3.5 h-3.5" />
                         <span>Active</span>
                       </span>
@@ -440,21 +440,21 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
         <section
           aria-labelledby="design-order-heading"
           data-testid="section-reorder-bar"
-          className="bg-white rounded-xl border border-slate-200/90 p-5 space-y-3"
+          className="bg-white dark:bg-[#121A2E] rounded-xl border border-[#E5E7EB] dark:border-[#243049] p-5 space-y-3"
         >
           <div>
             <h3
               id="design-order-heading"
-              className="text-[15px] font-bold text-slate-950 tracking-tight"
+              className="text-[15px] font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight"
             >
               Section Order
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
               Drag or use arrows to arrange how Experience, Education, and Projects appear on your resume.
             </p>
           </div>
 
-          <div className="divide-y divide-slate-100 border-t border-slate-100">
+          <div className="divide-y divide-[#E5E7EB] dark:divide-[#243049] border-t border-[#E5E7EB] dark:border-[#243049]">
             {sectionOrder.map((secId, idx) => {
               const isDragging = draggedSecIdx === idx;
               const isDragOver =
@@ -470,9 +470,9 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                   onDragEnd={handleSectionDragEnd}
                   className={`py-2.5 flex items-center justify-between gap-3 select-none cursor-grab active:cursor-grabbing transition-colors ${
                     isDragging
-                      ? 'opacity-50 bg-slate-50'
+                      ? 'opacity-50 bg-[#F3F4F0] dark:bg-[#18223A]'
                       : isDragOver
-                        ? 'bg-indigo-50/50'
+                        ? 'bg-indigo-50/50 dark:bg-indigo-950/30'
                         : ''
                   }`}
                 >
@@ -481,7 +481,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                     <span className="font-mono text-xs text-slate-400 tabular-nums shrink-0">
                       0{idx + 1}
                     </span>
-                    <span className="text-xs font-semibold text-slate-900 truncate">
+                    <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                       {REORDERABLE_SECTION_LABELS[secId]}
                     </span>
                   </div>
@@ -493,7 +493,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                       data-testid={`move-section-left-${secId}`}
                       onClick={() => reorderSections(idx, idx - 1)}
                       aria-label={`Move ${REORDERABLE_SECTION_LABELS[secId]} up`}
-                      className="p-1.5 text-slate-500 hover:text-slate-950 hover:bg-slate-100 disabled:opacity-25 rounded-md transition-colors cursor-pointer"
+                      className="p-1.5 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] disabled:opacity-25 rounded-md transition-colors cursor-pointer"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -503,7 +503,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                       data-testid={`move-section-right-${secId}`}
                       onClick={() => reorderSections(idx, idx + 1)}
                       aria-label={`Move ${REORDERABLE_SECTION_LABELS[secId]} down`}
-                      className="p-1.5 text-slate-500 hover:text-slate-950 hover:bg-slate-100 disabled:opacity-25 rounded-md transition-colors cursor-pointer"
+                      className="p-1.5 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] disabled:opacity-25 rounded-md transition-colors cursor-pointer"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -517,21 +517,21 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
         {/* 4. ROLE-TAILORED STARTER PROFILES */}
         <section
           aria-labelledby="design-starters-heading"
-          className="bg-white rounded-xl border border-slate-200/90 p-5 space-y-3"
+          className="bg-white dark:bg-[#121A2E] rounded-xl border border-[#E5E7EB] dark:border-[#243049] p-5 space-y-3"
         >
           <div>
             <h3
               id="design-starters-heading"
-              className="text-[15px] font-bold text-slate-950 tracking-tight"
+              className="text-[15px] font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight"
             >
               Role-Tailored Starter Resumes
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
               Load a complete sample profile paired with its recommended layout and palette.
             </p>
           </div>
 
-          <div className="divide-y divide-slate-100 border-t border-slate-100">
+          <div className="divide-y divide-[#E5E7EB] dark:divide-[#243049] border-t border-[#E5E7EB] dark:border-[#243049]">
             {READY_TO_USE_STARTER_RESUMES.map((preset) => (
               <div
                 key={preset.id}
@@ -539,10 +539,10 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                 className="py-3 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-950 truncate">
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                     {preset.roleTitle}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                  <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5 truncate">
                     {preset.categoryLabel} · {preset.recommendedTemplateName}
                   </div>
                 </div>
@@ -551,7 +551,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                   type="button"
                   data-testid={`apply-starter-${preset.id}`}
                   onClick={() => loadStarterPreset(preset.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-950 hover:text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-[#3B5BDB] hover:text-white dark:hover:bg-[#748FFC] dark:hover:text-[#0B1020] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Load</span>

@@ -1,0 +1,58 @@
+# Changelog
+
+## Phase 1 — Codebase Audit & Critical Builder Fixes (2026-12-04)
+
+### Audit
+- Created `AUDIT.md` documenting current stack, directory architecture, Builder vs. target site gaps, bundle size (`1,008.70 KB` initial chunk), unused legacy packages (`@google/genai`, `express`), and static prerendering plan for Vite 8.
+
+### Builder Fixes
+- **PDF Export (`src/lib/resume/pdf-export.ts`):**
+  - Replaced bottom-left pixel sampling with exact `[data-pdf-sidebar="true"]` bounding-box and computed background detection so both left sidebars (`Modern`) and right sidebars (`Nordic`) render continuously across multi-page PDFs.
+  - Added pure, unit-testable `computePageSlicesFromBounds` with top/bottom continuation margins (`24px` top offset on page 2+) and midpoint-based invisible text/link ownership so lines are never cut or duplicated at page breaks.
+  - Exported `normalizePdfTextEncoding` with Latin-Extended transliteration and `EUR`/`INR` currency mapping for searchable ATS text layers.
+- **Clickable PDF Hyperlinks & Fine-Grained Page Breaks (`src/components/resume/templates/shared/TemplatePrimitives.tsx`):**
+  - Rendered contact emails, phone numbers, LinkedIn, website, and custom links as safe `<a href>` elements with `pointer-events-none` on preview sheets so preview stays inert while exported PDFs contain clickable links.
+  - Added `data-pdf-block` onto individual bullet `<li>` items inside `ResumeBulletList` so long experience entries never slice mid-line.
+- **Multi-Page Live Preview Guides (`src/components/resume/ResumeDocument.tsx`, `ResumePreview.tsx`, `FullPreviewOverlay.tsx`):**
+  - Added dynamic `pageCount` boundary guide rendering for pages `1..(N-1)` in live and full-screen previews.
+- **Template Switch State Preservation (`src/lib/resume/store.ts`):**
+  - Preserved `photoSettings.visible` when switching templates so browsing past `Minimal ATS` never disables an uploaded photo.
+- **10-Template Layout Parity & Overflow Fixes:**
+  - Added `whitespace-pre-line` to summaries in `HarvardTemplate`, `TechTemplate`, `SwissTemplate`, `NordicTemplate`, and `MetroTemplate`.
+  - Removed fabricated fallback job titles when `personal.jobTitle` is empty in `CreativeTemplate`, `TechTemplate`, `SwissTemplate`, `NordicTemplate`, and `MetroTemplate`.
+  - Added `data-pdf-block` to `NordicTemplate` sidebar sections and `min-w-0` / `break-all` wrapping to project rows across templates.
+- **Note:** `.git` is not initialized in the workspace directory, so phase progress is tracked in `AUDIT.md` and `CHANGELOG.md`.
+
+## Phase 2 — Design System, Multi-Page Shell, Dark Mode & Route Scaffolds (2026-12-04)
+
+### Brand Config & Design System ("Ink & Indigo")
+- Created `src/config/brand.ts` centralizing `BRAND` (`ResumeCraft`, tagline, free promise, local storage notice, domain, support email, nav/footer links) and `INK_AND_INDIGO_TOKENS` + `CANONICAL_RESUME_SWATCHES`.
+- Updated `src/index.css` with Tailwind v4 `@custom-variant dark (&:where(.dark, .dark *));`, CSS theme variables (`--rc-*`), unlocked global page scrolling on `html, body, #root`, and dark `.studio-dot-grid` / `.studio-scroll` tokens.
+- Added pre-paint inline theme detection script in `index.html` synchronized with `ThemeProvider` (`src/lib/theme.tsx`) supporting `system` (default), `light`, and `dark` persisted under `resumecraft_theme`.
+
+### Routing & Global Site Shell
+- Created zero-dependency History API router (`src/lib/routes.ts`, `src/lib/router.tsx`) covering `/`, `/builder`, `/templates`, `/templates/:slug`, `/examples`, `/examples/:slug`, `/guides`, `/guides/:slug`, `/preview`, `/about`, `/contact`, `/privacy`, `/terms`, and 404 fallback.
+- Created `SiteNavbar`, `SiteFooter`, `SiteLayout`, and `ThemeToggle` (`src/components/site/`).
+- Refactored `src/App.tsx` into a lazy-loaded `React.lazy` + `Suspense` route switcher wrapped in `MotionConfig reducedMotion="user"`.
+
+### Builder Relocation & Full Dark Mode Support
+- Moved the resume builder studio to `src/pages/BuilderPage.tsx` preserving `h-dvh max-h-dvh overflow-hidden`, supporting `?template=` and `?example=` query parameters, linking the wordmark back to `/`, and keeping the A4 `[data-testid="resume-document"]` sheet pure `#FFFFFF` in both light and dark UI modes.
+- Added Ink & Indigo dark mode tokens across all Builder panels, editor forms, modals, ATS readiness view, and import review screens (`src/components/resume/`).
+
+### Route Page Scaffolds & Tests
+- Built complete baseline route pages under `src/pages/`: `HomePage`, `TemplatesPage`, `TemplateDetailPage`, `ExamplesPage`, `ExampleDetailPage`, `GuidesPage`, `GuideDetailPage`, `PreviewPage`, `AboutPage`, `ContactPage`, `PrivacyPage`, `TermsPage`, and `NotFoundPage`.
+- Added `src/lib/routes.test.ts` covering pathname normalization, route matching, theme preference resolution/cycling, and `BRAND` link integrity (**42/42** tests passing).
+
+## Phase 3 — Conversion-Focused Landing Page `/` (2026-12-04)
+
+### Hero & Interactive Live Preview
+- Built `HeroLivePreview` (`src/components/site/landing/HeroLivePreview.tsx`) rendering an actual scaled A4 `ResumeDocument` inside the hero with live role/template tabs, accent color swatches, pure `#FFFFFF` paper in dark mode, and one-click `/builder?template=...&example=...` handoff.
+- Kept the core product guarantee (`"No signup. No payment. No watermark. 100% free."`) front and center alongside primary/secondary CTAs.
+
+### Modular Landing Sections (`src/components/site/landing/`)
+- **`BentoFeaturesSection`:** Asymmetric 6-column Bento Grid showcasing live A4 editing + clickable section-order preview (`Experience`, `Education`, `Projects`), browser-only privacy architecture, clickable vector PDF output, and client-side PDF/Word/OCR import.
+- **`TemplateShowcaseSection`:** Interactive showcase displaying all 10 `TEMPLATE_DEFINITIONS` with category tabs (`All`, `Professional`, `Modern`, `Creative`), live accent swatch preview, and direct Builder/Inspect actions.
+- **`AtsSpotlightSection`:** `01–03` workflow paired with a deterministic interactive `calculateATSScore()` preview comparing a polished starter vs. early draft across 4 rubric pillars and Critical vs. Suggestion diagnostics.
+- **`FaqSection` & Proof Strip:** Honest grounded facts (`TRUST_PROOF_STATS`), featured role starters (`READY_TO_USE_STARTER_RESUMES`), accessible `aria-expanded` FAQ accordion (`LANDING_FAQ_ITEMS`), and closing conversion CTA.
+- Added `src/components/site/landing/landing-data.test.ts` validating presets, overrides, ATS diagnostic contrast, and FAQ route integrity (**4/4** tests passing).
+

@@ -165,13 +165,13 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
                 data-pdf-block
                 className="p-3 rounded-lg border border-slate-200/90 bg-slate-50/40"
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[12px] font-bold text-slate-900">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <h3 className="text-[12px] font-bold text-slate-900 min-w-0 break-words">
                     {proj.title}
                   </h3>
                   {proj.url.trim() && (
                     <span
-                      className="text-[10.5px] font-medium"
+                      className="text-[10.5px] font-medium min-w-0 break-all"
                       style={{ color: palette.textHex }}
                     >
                       {proj.url}
@@ -207,20 +207,22 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
           className="pb-5 border-b"
           style={{ borderColor: palette.borderHex }}
         >
-          <div
-            className="inline-block text-[10px] font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-xs mb-2"
-            style={{
-              backgroundColor: palette.lightBg,
-              color: palette.textHex,
-            }}
-          >
-            {personal.jobTitle || 'Professional Profile'}
-          </div>
+          {personal.jobTitle.trim() && (
+            <div
+              className="inline-block text-[10px] font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-xs mb-2"
+              style={{
+                backgroundColor: palette.lightBg,
+                color: palette.textHex,
+              }}
+            >
+              {personal.jobTitle}
+            </div>
+          )}
           <h1 className="text-[28px] font-extrabold tracking-tight text-slate-950 leading-tight">
             {personal.fullName || 'Your Full Name'}
           </h1>
           {summary.trim() && (
-            <p className="mt-3 text-[11.5px] leading-[1.62] text-slate-600">
+            <p className="mt-3 text-[11.5px] leading-[1.62] text-slate-600 whitespace-pre-line">
               {summary}
             </p>
           )}
@@ -239,7 +241,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
         }}
       >
         {hasVisiblePhoto && (
-          <div className="flex justify-center">
+          <div className="flex justify-center" data-pdf-block>
             <ProfilePortrait
               personal={personal}
               photoSettings={photoSettings}
@@ -250,7 +252,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
         )}
 
         {contactItems.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" data-pdf-block>
             <h2
               className="text-[10.5px] font-bold uppercase tracking-[0.16em] pb-1.5 border-b"
               style={{
@@ -271,7 +273,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
         )}
 
         {validSkills.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" data-pdf-block>
             <h2
               className="text-[10.5px] font-bold uppercase tracking-[0.16em] pb-1.5 border-b"
               style={{
@@ -296,7 +298,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
         )}
 
         {validLanguages.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" data-pdf-block>
             <h2
               className="text-[10.5px] font-bold uppercase tracking-[0.16em] pb-1.5 border-b"
               style={{
@@ -337,7 +339,7 @@ export const NordicTemplate: React.FC<TemplateProps> = ({ data }) => {
         )}
 
         {validCertifications.length > 0 && (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5" data-pdf-block>
             <h2
               className="text-[10.5px] font-bold uppercase tracking-[0.16em] pb-1.5 border-b"
               style={{

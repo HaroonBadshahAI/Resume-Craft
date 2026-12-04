@@ -371,22 +371,22 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
       className="flex flex-col flex-1 min-h-0 overflow-hidden"
     >
       {/* Scrollable Review Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-6">
+      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-6 py-5 space-y-6 bg-[#FAFAF7]/50 dark:bg-[#0B1020]/40">
         {/* Extraction Summary & Status Banner */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#18223A] border border-[#E5E7EB] dark:border-[#243049] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span className="text-sm font-bold text-slate-900">
+              <CheckCircle2 className="w-4 h-4 text-[#12B886] dark:text-[#38D9A9] shrink-0" />
+              <span className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Extracted from {fileName} ({fileType.toUpperCase()})
               </span>
               {parsedImport.usedOcr && (
-                <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 rounded-md">
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-[#3B5BDB]/10 dark:bg-[#748FFC]/20 text-[#3B5BDB] dark:text-[#748FFC] rounded-md">
                   Local OCR
                 </span>
               )}
             </div>
-            <div className="text-xs text-slate-600 tabular-nums">
+            <div className="text-xs text-[#475569] dark:text-[#CBD5E1] tabular-nums">
               <span>{draft.experience.length} roles</span>
               <span className="mx-1.5">·</span>
               <span>{draft.education.length} education</span>
@@ -398,19 +398,19 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
           </div>
 
           {/* Photo Status Notice */}
-          <div className="flex items-center gap-2 text-xs text-slate-600 pt-1 border-t border-slate-200/80">
-            <ImageOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#CBD5E1] pt-1 border-t border-[#E5E7EB] dark:border-[#243049]">
+            <ImageOff className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <span>{diagnostics.photoNotice}</span>
           </div>
 
           {/* Missing Information Highlight */}
           {missingCritical.length > 0 && (
-            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-900">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <AlertTriangle className="w-4 h-4 text-[#F59F00] dark:text-[#FFC53D] shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold">Missing or empty fields: </span>
                 <span>{missingCritical.join(', ')}. </span>
-                <span className="text-amber-800">
+                <span className="text-amber-800 dark:text-amber-200/80">
                   You can fill these in below or after importing into the editor.
                 </span>
               </div>
@@ -419,12 +419,12 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
 
           {/* Uncertain Field Mappings & Date / Layout Warnings */}
           {allWarnings.length > 0 && (
-            <div className="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200/80 space-y-1.5 text-xs text-slate-800">
-              <div className="flex items-center gap-1.5 font-bold text-indigo-950">
-                <Info className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-[#121A2E] border border-indigo-200/80 dark:border-[#243049] space-y-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="flex items-center gap-1.5 font-bold text-[#3B5BDB] dark:text-[#748FFC]">
+                <Info className="w-3.5 h-3.5 shrink-0" />
                 <span>Items Flagged for Your Review ({allWarnings.length})</span>
               </div>
-              <ul className="list-disc list-inside space-y-1 text-slate-700">
+              <ul className="list-disc list-inside space-y-1 text-[#475569] dark:text-[#CBD5E1]">
                 {allWarnings.map((warn, i) => (
                   <li key={i}>{warn}</li>
                 ))}
@@ -437,9 +437,9 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
         {hasExistingData && (
           <section
             aria-label="Import mode selection"
-            className="p-4 rounded-xl border border-slate-200 bg-white space-y-3"
+            className="p-4 rounded-xl border border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] space-y-3"
           >
-            <h3 className="text-xs font-bold text-slate-900">
+            <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               How would you like to apply this imported resume?
             </h3>
 
@@ -451,15 +451,15 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
                 aria-pressed={importMode === 'replace'}
                 className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                   importMode === 'replace'
-                    ? 'border-indigo-600 bg-indigo-50/50 text-slate-900'
-                    : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                    ? 'border-[#3B5BDB] dark:border-[#748FFC] bg-[#3B5BDB]/5 dark:bg-[#748FFC]/10 text-[#0F172A] dark:text-[#F1F5F9]'
+                    : 'border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] hover:bg-slate-50 dark:hover:bg-[#18223A] text-[#475569] dark:text-[#CBD5E1]'
                 }`}
               >
-                <div className="flex items-center gap-2 font-bold text-xs">
-                  <UserCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+                <div className="flex items-center gap-2 font-bold text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+                  <UserCheck className="w-4 h-4 text-[#3B5BDB] dark:text-[#748FFC] shrink-0" />
                   <span>Create New Resume from Upload</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-1">
                   Starts a fresh resume auto-filled with the extracted fields below while keeping your selected template.
                 </p>
               </button>
@@ -471,30 +471,30 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
                 aria-pressed={importMode === 'merge'}
                 className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                   importMode === 'merge'
-                    ? 'border-indigo-600 bg-indigo-50/50 text-slate-900'
-                    : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                    ? 'border-[#3B5BDB] dark:border-[#748FFC] bg-[#3B5BDB]/5 dark:bg-[#748FFC]/10 text-[#0F172A] dark:text-[#F1F5F9]'
+                    : 'border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] hover:bg-slate-50 dark:hover:bg-[#18223A] text-[#475569] dark:text-[#CBD5E1]'
                 }`}
               >
-                <div className="flex items-center gap-2 font-bold text-xs">
-                  <Layers className="w-4 h-4 text-indigo-600 shrink-0" />
+                <div className="flex items-center gap-2 font-bold text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+                  <Layers className="w-4 h-4 text-[#3B5BDB] dark:text-[#748FFC] shrink-0" />
                   <span>Merge with Current Resume</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-1">
                   Preserves your non-empty personal fields and appends new experience, education, skills, and languages without duplicates.
                 </p>
               </button>
             </div>
 
             {importMode === 'merge' && (
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 pt-1 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#475569] dark:text-[#CBD5E1] pt-1 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={overwritePersonalInMerge}
                   onChange={(e) => setOverwritePersonalInMerge(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  className="w-4 h-4 rounded border-slate-300 dark:border-[#243049] text-[#3B5BDB] dark:text-[#748FFC] focus:ring-[#3B5BDB] cursor-pointer"
                 />
                 <span>
-                  Also overwrite my existing personal details & summary with imported values
+                  Also overwrite my existing personal details &amp; summary with imported values
                 </span>
               </label>
             )}
@@ -502,7 +502,7 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
         )}
 
         {/* 1. PERSONAL INFORMATION & SUMMARY */}
-        <section className="p-4 rounded-xl border border-slate-200 bg-white space-y-4">
+        <section className="p-4 rounded-xl border border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <h3 className="text-sm font-bold text-slate-900">
               1. Personal Information & Summary
@@ -1404,8 +1404,8 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
       </div>
 
       {/* Sticky Footer Actions */}
-      <div className="px-6 py-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <p className="text-xs text-slate-500">
+      <div className="px-6 py-4 bg-white dark:bg-[#121A2E] border-t border-[#E5E7EB] dark:border-[#243049] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
           Confirmed data is saved locally in your browser. No files are uploaded to external servers.
         </p>
 
@@ -1414,7 +1414,7 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
             type="button"
             onClick={onCancel}
             data-testid="cancel-import-button"
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] bg-slate-100 dark:bg-[#18223A] hover:bg-slate-200 dark:hover:bg-[#243049] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
           >
             Cancel
           </button>
@@ -1424,9 +1424,9 @@ export const ImportReview: React.FC<ImportReviewProps> = ({
               onConfirmImport(draft, importMode, overwritePersonalInMerge)
             }
             data-testid="confirm-import-button"
-            className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 text-xs font-bold bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap"
           >
-            Import & Fill Resume
+            Import &amp; Fill Resume
           </button>
         </div>
       </div>

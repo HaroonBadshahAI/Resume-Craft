@@ -122,16 +122,16 @@ export const ImportDiagnosticsDrawer: React.FC<
   return (
     <div
       data-testid="import-diagnostics-drawer"
-      className="border border-slate-200 rounded-xl bg-white overflow-hidden"
+      className="border border-[#E5E7EB] dark:border-[#243049] rounded-xl bg-white dark:bg-[#121A2E] overflow-hidden"
     >
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
         data-testid="toggle-diagnostics-drawer"
-        className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+        className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#18223A] transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5 text-slate-500" />
+          <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
           <span>
             Extraction Artifacts, Spatial Reconstruction &amp; Raw Text (
             {artifacts.geometricLines.length} lines ·{' '}
@@ -139,25 +139,25 @@ export const ImportDiagnosticsDrawer: React.FC<
           </span>
         </span>
         {isOpen ? (
-          <ChevronUp className="w-4 h-4 text-slate-500" />
+          <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-400" />
         ) : (
-          <ChevronDown className="w-4 h-4 text-slate-500" />
+          <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
         )}
       </button>
 
       {isOpen && (
-        <div className="border-t border-slate-200 bg-slate-50/70 p-4 space-y-3">
+        <div className="border-t border-[#E5E7EB] dark:border-[#243049] bg-[#FAFAF7] dark:bg-[#0B1020] p-4 space-y-3">
           {/* Sub-tabs */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/70">
+            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-[#18223A]">
               <button
                 type="button"
                 onClick={() => setActiveTab('reconstruct')}
                 data-testid="tab-spatial-reconstruct"
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer ${
                   activeTab === 'reconstruct'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] shadow-2xs'
+                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <Eye className="w-3 h-3" />
@@ -169,8 +169,8 @@ export const ImportDiagnosticsDrawer: React.FC<
                 data-testid="tab-section-boundaries"
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer ${
                   activeTab === 'boundaries'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] shadow-2xs'
+                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <Layers className="w-3 h-3" />
@@ -182,8 +182,8 @@ export const ImportDiagnosticsDrawer: React.FC<
                 data-testid="tab-raw-text"
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer ${
                   activeTab === 'raw'
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] shadow-2xs'
+                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <FileText className="w-3 h-3" />
@@ -194,12 +194,12 @@ export const ImportDiagnosticsDrawer: React.FC<
             <button
               type="button"
               onClick={() => void handleCopyArtifacts()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-md cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] hover:bg-slate-100 dark:hover:bg-[#18223A] rounded-md cursor-pointer"
             >
               {copiedJson ? (
-                <Check className="w-3 h-3 text-emerald-600" />
+                <Check className="w-3 h-3 text-[#12B886] dark:text-[#38D9A9]" />
               ) : (
-                <Copy className="w-3 h-3 text-slate-500" />
+                <Copy className="w-3 h-3 text-slate-500 dark:text-slate-400" />
               )}
               <span>{copiedJson ? 'Copied JSON' : 'Copy Diagnostics JSON'}</span>
             </button>
@@ -219,7 +219,7 @@ export const ImportDiagnosticsDrawer: React.FC<
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-80 overflow-y-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-80 overflow-y-auto studio-scroll">
                 {pageNumbers.map((pageNum) => {
                   const dim = artifacts.pageDimensions.find(
                     (d) => d.pageNumber === pageNum
@@ -294,18 +294,18 @@ export const ImportDiagnosticsDrawer: React.FC<
 
           {/* Tab 2: Detected Section Boundaries & Statuses */}
           {activeTab === 'boundaries' && (
-            <div className="space-y-2.5 max-h-64 overflow-y-auto text-[11px]">
+            <div className="space-y-2.5 max-h-64 overflow-y-auto studio-scroll text-[11px]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {Object.values(diagnostics.sectionStatuses).map((rep) => (
                   <div
                     key={rep.section}
-                    className="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2"
+                    className="p-2 rounded-lg bg-white dark:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] flex items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="font-bold text-slate-900 capitalize">
+                      <div className="font-bold text-[#0F172A] dark:text-[#F1F5F9] capitalize">
                         {rep.section}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-[#475569] dark:text-[#CBD5E1]">
                         Items: {rep.itemCount} · Heading{' '}
                         {rep.boundaryFound ? 'detected' : 'absent'}
                       </div>
@@ -313,10 +313,10 @@ export const ImportDiagnosticsDrawer: React.FC<
                     <span
                       className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
                         rep.status === 'PARSED'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-[#38D9A9] border border-emerald-200 dark:border-emerald-800/60'
                           : rep.status === 'SECTION_NOT_FOUND'
-                            ? 'bg-slate-100 text-slate-600 border border-slate-200'
-                            : 'bg-red-50 text-red-700 border border-red-200'
+                            ? 'bg-slate-100 dark:bg-[#18223A] text-slate-600 dark:text-[#CBD5E1] border border-slate-200 dark:border-[#243049]'
+                            : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-[#FF6B6B] border border-red-200 dark:border-red-900/60'
                       }`}
                     >
                       {rep.status}
@@ -325,19 +325,19 @@ export const ImportDiagnosticsDrawer: React.FC<
                 ))}
               </div>
               {artifacts.detectedSections.length > 0 && (
-                <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+                <div className="bg-white dark:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg divide-y divide-slate-100 dark:divide-[#243049]">
                   {artifacts.detectedSections.map((b, idx) => (
                     <div
                       key={`${b.section}-${idx}`}
                       className="px-3 py-1.5 flex items-center justify-between gap-2 font-mono text-[10px]"
                     >
-                      <span className="font-bold text-slate-800 uppercase">
+                      <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] uppercase">
                         {b.section}
                       </span>
-                      <span className="truncate text-slate-600 flex-1">
+                      <span className="truncate text-[#475569] dark:text-[#CBD5E1] flex-1">
                         &ldquo;{b.rawHeadingText}&rdquo;
                       </span>
-                      <span className="text-slate-500 shrink-0">
+                      <span className="text-slate-500 dark:text-slate-400 shrink-0">
                         p.{b.pageNumber} · L{b.startLineIndex + 1}–
                         {b.endLineIndex + 1} ({b.detectionSource})
                       </span>
@@ -350,7 +350,7 @@ export const ImportDiagnosticsDrawer: React.FC<
 
           {/* Tab 3: Raw Text */}
           {activeTab === 'raw' && (
-            <pre className="p-3 text-[11px] font-mono text-slate-700 bg-white border border-slate-200 rounded-lg max-h-56 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+            <pre className="p-3 text-[11px] font-mono text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg max-h-56 overflow-y-auto studio-scroll whitespace-pre-wrap leading-relaxed">
               {parsedImport.rawText}
             </pre>
           )}

@@ -243,28 +243,28 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
       onClick={() => {
         if (!isBusy) handleClose();
       }}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full bg-white rounded-2xl border border-slate-200/90 shadow-2xl flex flex-col overflow-hidden ${
+        className={`w-full bg-white dark:bg-[#121A2E] rounded-2xl border border-[#E5E7EB] dark:border-[#243049] shadow-2xl flex flex-col overflow-hidden ${
           step === 'reviewing'
             ? 'max-w-4xl h-[88vh]'
             : 'max-w-xl max-h-[90vh]'
         }`}
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 bg-white dark:bg-[#121A2E] border-b border-[#E5E7EB] dark:border-[#243049] flex items-center justify-between gap-4 shrink-0">
           <div>
             <h2
               id="import-resume-dialog-title"
-              className="text-base font-bold text-slate-900"
+              className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]"
             >
               {step === 'reviewing'
                 ? 'Review & Edit Extracted Resume Information'
                 : 'Import Existing Resume'}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
               {step === 'reviewing'
                 ? 'Verify extracted fields, make any adjustments, and confirm to populate your new resume.'
                 : 'Upload PDF (text or image/scanned), Word (.docx), Markdown (.md), or Text (.txt) to auto-fill.'}
@@ -275,7 +275,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             type="button"
             onClick={handleClose}
             aria-label="Close Import Resume Dialog"
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="p-2 text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-slate-100 dark:hover:bg-[#18223A] rounded-lg transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -283,7 +283,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
 
         {/* Step 1: Ready to Upload or Paste */}
         {step === 'ready' && (
-          <div className="p-6 space-y-5 overflow-y-auto">
+          <div className="p-6 space-y-5 overflow-y-auto studio-scroll">
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
@@ -298,7 +298,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             <div
               role="tablist"
               aria-label="Import input method"
-              className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100"
+              className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#18223A]"
             >
               <button
                 type="button"
@@ -308,11 +308,11 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                 onClick={() => setInputMode('file')}
                 className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   inputMode === 'file'
-                    ? 'bg-white text-slate-950 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-white dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] shadow-2xs'
+                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
-                <Upload className="w-3.5 h-3.5 text-slate-700" />
+                <Upload className="w-3.5 h-3.5" />
                 <span>Upload File</span>
               </button>
               <button
@@ -323,11 +323,11 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                 onClick={() => setInputMode('paste')}
                 className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   inputMode === 'paste'
-                    ? 'bg-white text-slate-950 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-white dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] shadow-2xs'
+                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
-                <ClipboardPaste className="w-3.5 h-3.5 text-slate-700" />
+                <ClipboardPaste className="w-3.5 h-3.5" />
                 <span>Paste Text / Markdown</span>
               </button>
             </div>
@@ -347,42 +347,42 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                 onDrop={handleDrop}
                 className={`p-8 rounded-2xl border border-dashed text-center transition-colors space-y-4 ${
                   isDragging
-                    ? 'border-slate-900 bg-slate-100/70'
-                    : 'border-slate-300 bg-slate-50/50 hover:border-slate-400 hover:bg-slate-50'
+                    ? 'border-[#3B5BDB] dark:border-[#748FFC] bg-[#3B5BDB]/5 dark:bg-[#748FFC]/10'
+                    : 'border-slate-300 dark:border-[#243049] bg-[#FAFAF7] dark:bg-[#0B1020]/60 hover:border-slate-400 dark:hover:border-slate-500'
                 }`}
               >
                 <div className="flex items-center justify-center gap-2.5">
                   <div
                     title="PDF (.pdf)"
-                    className="w-10 h-10 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-red-600"
+                    className="w-10 h-10 rounded-xl bg-white dark:bg-[#18223A] border border-[#E5E7EB] dark:border-[#243049] shadow-2xs flex items-center justify-center text-[#E03131] dark:text-[#FF6B6B]"
                   >
                     <FileText className="w-5 h-5" />
                   </div>
                   <div
                     title="Word (.docx)"
-                    className="w-10 h-10 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-blue-600"
+                    className="w-10 h-10 rounded-xl bg-white dark:bg-[#18223A] border border-[#E5E7EB] dark:border-[#243049] shadow-2xs flex items-center justify-center text-[#3B5BDB] dark:text-[#748FFC]"
                   >
                     <FileSpreadsheet className="w-5 h-5" />
                   </div>
                   <div
                     title="Markdown (.md) & Text (.txt)"
-                    className="w-10 h-10 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-emerald-600"
+                    className="w-10 h-10 rounded-xl bg-white dark:bg-[#18223A] border border-[#E5E7EB] dark:border-[#243049] shadow-2xs flex items-center justify-center text-[#12B886] dark:text-[#38D9A9]"
                   >
                     <FileCode2 className="w-5 h-5" />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-sm font-bold text-slate-950">
+                  <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     Drag and drop your resume here
                   </p>
-                  <p className="text-xs text-slate-500 leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                     PDF (.pdf) · Word (.docx) · Markdown (.md) · Text (.txt) · Max{' '}
-                    <span className="font-mono tabular-nums font-semibold text-slate-700">
+                    <span className="font-mono tabular-nums font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       10 MB
                     </span>
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]/80">
                     Scanned or image-only PDFs are automatically processed with local browser OCR.
                   </p>
                 </div>
@@ -392,7 +392,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     data-testid="browse-resume-files-button"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] rounded-lg shadow-xs transition-colors cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Browse Files</span>
@@ -403,7 +403,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
               <div className="space-y-3">
                 <label
                   htmlFor="paste-resume-textarea"
-                  className="block text-xs font-medium text-slate-600"
+                  className="block text-xs font-medium text-[#475569] dark:text-[#CBD5E1]"
                 >
                   Paste your existing resume in Markdown or plain text:
                 </label>
@@ -414,14 +414,14 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
                   placeholder={`# Jane Doe\nSenior Product Engineer | jane@example.com | +1 555 234 5678 | Austin, TX\nGitHub: https://github.com/janedoe\n\n## Experience\nStaff Engineer | Acme Cloud | 2022 - Present\n- Built high-throughput data pipelines...`}
-                  className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-200/90 rounded-xl bg-slate-50/75 text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 focus:bg-white transition-colors"
+                  className="w-full px-3.5 py-2.5 text-xs font-mono border border-[#E5E7EB] dark:border-[#243049] rounded-xl bg-[#FAFAF7] dark:bg-[#0B1020] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/20 dark:focus:ring-[#748FFC]/30 focus:border-[#3B5BDB] dark:focus:border-[#748FFC] focus:bg-white dark:focus:bg-[#121A2E] transition-colors"
                 />
                 <div className="flex items-center justify-end">
                   <button
                     type="button"
                     onClick={() => void handleProcessPastedText()}
                     data-testid="parse-pasted-resume-button"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] rounded-lg shadow-xs transition-colors cursor-pointer"
                   >
                     <ClipboardPaste className="w-3.5 h-3.5" />
                     <span>Parse &amp; Review Resume</span>
@@ -431,10 +431,10 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             )}
 
             {/* Privacy & Local Processing Notice */}
-            <div className="pt-3 border-t border-slate-100 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-500 space-y-0.5">
-                <p className="font-semibold text-slate-800">
+            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#243049] flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-[#12B886] dark:text-[#38D9A9] shrink-0 mt-0.5" />
+              <div className="text-xs text-[#475569] dark:text-[#CBD5E1] space-y-0.5">
+                <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   100% Browser-Side Processing
                 </p>
                 <p>
@@ -451,16 +451,16 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             data-testid="import-loading-state"
             className="p-10 text-center space-y-4"
           >
-            <Loader2 className="w-8 h-8 text-slate-900 animate-spin mx-auto" />
+            <Loader2 className="w-8 h-8 text-[#3B5BDB] dark:text-[#748FFC] animate-spin mx-auto" />
             <div className="space-y-1">
-              <p className="text-sm font-bold text-slate-950">
+              <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {progressStage === 'ocr'
                   ? `Scanning "${selectedFileName}" with Local OCR...`
                   : step === 'reading'
                     ? `Reading document "${selectedFileName}"...`
                     : 'Extracting resume sections and normalizing dates...'}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
                 {progressMessage ||
                   (step === 'reading'
                     ? 'Reconstructing page text and reading order locally in your browser.'
@@ -483,11 +483,11 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
         {/* Step 5: Import Complete */}
         {step === 'complete' && (
           <div className="p-10 text-center space-y-3">
-            <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
-            <p className="text-sm font-bold text-slate-950">
+            <CheckCircle2 className="w-9 h-9 text-[#12B886] dark:text-[#38D9A9] mx-auto" />
+            <p className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Import Complete!
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
               Populating your resume editor and updating the live preview...
             </p>
           </div>
@@ -499,23 +499,23 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
             data-testid="import-error-state"
             className="p-6 space-y-5"
           >
-            <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-[#E03131] dark:text-[#FF6B6B] shrink-0 mt-0.5" />
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-red-900">
+                  <h3 className="text-sm font-bold text-red-900 dark:text-red-200">
                     Could Not Import &ldquo;{selectedFileName || 'Document'}&rdquo;
                   </h3>
                   {errorCode && (
                     <span
                       data-testid="import-error-code"
-                      className="px-2 py-0.5 text-[10px] font-mono font-bold bg-red-100 text-red-900 border border-red-300 rounded"
+                      className="px-2 py-0.5 text-[10px] font-mono font-bold bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-200 border border-red-300 dark:border-red-800 rounded"
                     >
                       {errorCode}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-red-800 leading-relaxed">
+                <p className="text-xs text-red-800 dark:text-red-200/90 leading-relaxed">
                   {errorMessage}
                 </p>
               </div>
@@ -525,7 +525,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] bg-slate-100 dark:bg-[#18223A] hover:bg-slate-200 dark:hover:bg-[#243049] rounded-lg transition-colors cursor-pointer"
               >
                 Close
               </button>
@@ -533,7 +533,7 @@ export const ImportResumeDialog: React.FC<ImportResumeDialogProps> = ({
                 type="button"
                 onClick={resetDialogState}
                 data-testid="import-try-again-button"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] rounded-lg transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Try Again</span>

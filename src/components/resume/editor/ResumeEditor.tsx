@@ -69,11 +69,23 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         el.classList.add('ring-2', 'ring-slate-900');
+        const fields = Array.from(
+          el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+            'input:not([type="file"]):not([type="hidden"]):not([type="checkbox"]):not([disabled]), textarea:not([disabled])'
+          )
+        );
+        const targetField =
+          fields.find((f) => !f.value.trim()) ||
+          fields[0] ||
+          el.querySelector<HTMLButtonElement>('button:not([disabled])');
+        if (targetField) {
+          targetField.focus({ preventScroll: true });
+        }
         window.setTimeout(() => {
           el.classList.remove('ring-2', 'ring-slate-900');
         }, 1600);
       }
-    }, 80);
+    }, 90);
     return () => window.clearTimeout(timer);
   }, [focusSectionRequest]);
 
@@ -106,10 +118,10 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
   return (
     <div
       data-testid="resume-editor-panel"
-      className="relative min-h-0 flex-1 flex flex-col bg-[#F8FAFC] overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll lg:overflow-hidden"
+      className="relative min-h-0 flex-1 flex flex-col bg-[#FAFAF7] dark:bg-[#0B1020] overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll lg:overflow-hidden"
     >
       {/* Underline Section Navigation Bar (scrolls on mobile, pinned on desktop) */}
-      <div className="lg:sticky lg:top-0 z-10 h-11 px-4 lg:px-5 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
+      <div className="lg:sticky lg:top-0 z-10 h-11 px-4 lg:px-5 bg-white dark:bg-[#121A2E] border-b border-[#E5E7EB] dark:border-[#243049] flex items-center justify-between gap-2 shrink-0">
         <div
           className="flex-1 min-w-0 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 overflow-x-auto h-full"
           role="tablist"
@@ -127,8 +139,8 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                 onClick={() => setActiveSection(tab.id)}
                 className={`relative h-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 border-b-2 -mb-[1px] ${
                   isActive
-                    ? 'border-slate-950 text-slate-950'
-                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                    ? 'border-[#3B5BDB] dark:border-[#748FFC] text-[#0F172A] dark:text-[#F1F5F9]'
+                    : 'border-transparent text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 {tab.id === 'projects' ? (
@@ -142,7 +154,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                 {count !== null && count > 0 && (
                   <span
                     className={`text-[11px] font-mono tabular-nums ${
-                      isActive ? 'text-slate-700' : 'text-slate-400'
+                      isActive
+                        ? 'text-[#0F172A] dark:text-[#F1F5F9]'
+                        : 'text-slate-400 dark:text-slate-500'
                     }`}
                   >
                     {count}
@@ -160,7 +174,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
             onClick={onCollapseSidebar}
             title="Collapse studio sidebar"
             aria-label="Collapse studio sidebar"
-            className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-950 hover:bg-slate-100 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A] rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <PanelLeftClose className="w-3.5 h-3.5" />
             <span>Hide</span>
@@ -177,9 +191,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
         {recentlyImportedHighlight && (
           <div
             data-testid="imported-sections-highlight-banner"
-            className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800 flex items-center gap-2 transition-opacity"
+            className="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex items-center gap-2 transition-opacity"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#12B886] dark:text-[#38D9A9] shrink-0" />
             <span>
               Editor populated from your uploaded resume. Review or customize any field below.
             </span>
@@ -189,7 +203,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
         <div
           className={`space-y-5 rounded-2xl transition-shadow duration-200 ${
             recentlyImportedHighlight
-              ? 'ring-2 ring-indigo-500/40 ring-offset-4 ring-offset-[#F8FAFC]'
+              ? 'ring-2 ring-[#3B5BDB]/40 dark:ring-[#748FFC]/40 ring-offset-4 ring-offset-[#FAFAF7] dark:ring-offset-[#0B1020]'
               : ''
           }`}
         >
@@ -220,14 +234,14 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
 
         {/* Mobile Quick Data Actions */}
         {(onRequestSample || onRequestNew) && (
-          <div className="md:hidden pt-2 pb-4 flex items-center justify-between gap-2 border-t border-slate-200/80">
+          <div className="md:hidden pt-2 pb-4 flex items-center justify-between gap-2 border-t border-[#E5E7EB] dark:border-[#243049]">
             {onRequestSample && (
               <button
                 type="button"
                 onClick={onRequestSample}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1]" />
                 <span>Load Sample</span>
               </button>
             )}
@@ -235,9 +249,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
               <button
                 type="button"
                 onClick={onRequestNew}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg cursor-pointer"
               >
-                <FilePlus2 className="w-3.5 h-3.5 text-slate-500" />
+                <FilePlus2 className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1]" />
                 <span>New Blank</span>
               </button>
             )}

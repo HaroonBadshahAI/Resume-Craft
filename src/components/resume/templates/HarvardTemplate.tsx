@@ -160,8 +160,8 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
           <div className="space-y-2.5">
             {validProjects.map((proj) => (
               <div key={proj.id} data-pdf-block>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-[11.5px] font-bold text-slate-950">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <h3 className="text-[11.5px] font-bold text-slate-950 min-w-0 break-words">
                     {proj.title}
                     {proj.technologies.trim() && (
                       <span className="font-normal italic text-slate-600">
@@ -171,7 +171,7 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
                     )}
                   </h3>
                   {proj.url.trim() && (
-                    <span className="text-[10.5px] text-slate-500">
+                    <span className="text-[10.5px] text-slate-500 min-w-0 break-all">
                       {proj.url}
                     </span>
                   )}
@@ -242,7 +242,7 @@ export const HarvardTemplate: React.FC<TemplateProps> = ({ data }) => {
             >
               Executive Summary
             </h2>
-            <p className="text-[11.5px] leading-[1.6] text-slate-800 text-justify">
+            <p className="text-[11.5px] leading-[1.6] text-slate-800 text-justify whitespace-pre-line">
               {summary}
             </p>
           </section>

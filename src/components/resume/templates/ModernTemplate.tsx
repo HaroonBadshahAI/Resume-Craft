@@ -157,14 +157,14 @@ export const ModernTemplate: React.FC<TemplateProps> = ({ data }) => {
           <div className="space-y-3">
             {validProjects.map((proj) => (
               <div key={proj.id} className="space-y-1" data-pdf-block>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-[13.5px] font-bold text-slate-900">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <h3 className="text-[13.5px] font-bold text-slate-900 min-w-0 break-words">
                     {proj.title}
                   </h3>
                   {proj.url.trim() && (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                      <ExternalLink className="w-3 h-3" />
-                      {proj.url}
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 min-w-0 break-all">
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span>{proj.url}</span>
                     </span>
                   )}
                 </div>

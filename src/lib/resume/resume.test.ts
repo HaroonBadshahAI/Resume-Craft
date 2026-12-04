@@ -30,7 +30,12 @@ import {
   getSocialPlatformMeta,
 } from './social-links';
 import { normalizeResumeData } from './storage';
-import { buildCandidateFilename } from './pdf-export';
+import {
+  buildCandidateFilename,
+  computePageSlicesFromBounds,
+  normalizePdfTextEncoding,
+} from './pdf-export';
+import { normalizeContactHref } from '../../components/resume/templates/shared/TemplatePrimitives';
 import {
   normalizeSingleDate,
   normalizeDateRange,
@@ -155,6 +160,69 @@ test('analyzeJobDescriptionMatch matches and detects missing keywords determinis
   assert.ok(result.matchedKeywords.some((k) => /SEO/i.test(k)));
   assert.ok(result.missingKeywords.some((k) => /Marketo/i.test(k)));
   assert.ok(result.matchPercentage > 0 && result.matchPercentage < 100);
+});
+
+test('calculateATSScore categorizes Critical vs Suggestion issues with Fix targets and pillar scores', () => {
+  // 1. Sample resume (two-column modern template): 0 critical issues, 1 layout suggestion
+  const sampleReport = calculateATSScore(SAMPLE_RESUME_DATA);
+  assert.equal(sampleReport.criticalIssues.length, 0);
+  assert.equal(sampleReport.pillarScores.length, 4);
+  assert.equal(
+    sampleReport.pillarScores.reduce((s, p) => s + p.earned, 0),
+    100
+  );
+  assert.ok(
+    sampleReport.suggestionIssues.some((i) => i.id === 'template-layout')
+  );
+
+  // Switching to single-column template resolves the layout suggestion
+  const classicResume = { ...SAMPLE_RESUME_DATA, selectedTemplate: 'classic' as const };
+  const classicReport = calculateATSScore(classicResume);
+  assert.equal(classicReport.suggestionIssues.length, 0);
+
+  // 2. Weak resume with missing contact & summary (Critical) + weak verbs & missing certs (Suggestions)
+  const weakResume = structuredClone(SAMPLE_RESUME_DATA);
+  weakResume.personal.email = '';
+  weakResume.summary = '';
+  weakResume.certifications = [];
+  weakResume.experience[0].achievements = [
+    'helped customers with ads',
+    'responsible for reports',
+    'worked on social media',
+  ];
+  weakResume.experience[1].achievements = [
+    'worked on seo campaigns',
+    'helped team with reports',
+    'made content better',
+  ];
+
+  const weakReport = calculateATSScore(weakResume);
+  const criticalIds = weakReport.criticalIssues.map((i) => i.id);
+  const suggestionIds = weakReport.suggestionIssues.map((i) => i.id);
+
+  assert.ok(criticalIds.includes('contact'));
+  assert.ok(criticalIds.includes('summary'));
+  assert.ok(suggestionIds.includes('action-verbs'));
+  assert.ok(suggestionIds.includes('certifications'));
+
+  // Every identified issue must expose Fix target & progressive disclosure guidance
+  for (const issue of [...weakReport.criticalIssues, ...weakReport.suggestionIssues]) {
+    assert.ok(issue.targetSectionId.length > 0);
+    assert.ok(issue.fixLabel.length > 0);
+    assert.ok(issue.whyItMatters.length > 0);
+    assert.ok(issue.howToFix.length > 0);
+  }
+
+  // Test store improveAllExperienceBullets one-click quick fix
+  const store = useResumeStore.getState();
+  store.importResumeData(weakResume, 'replace');
+  store.improveAllExperienceBullets();
+  const afterFixReport = calculateATSScore(useResumeStore.getState().resume);
+  assert.ok(
+    !afterFixReport.suggestionIssues.some((i) => i.id === 'action-verbs'),
+    'action-verbs suggestion should resolve after improveAllExperienceBullets'
+  );
+  store.loadSampleResume();
 });
 
 test('detectSocialPlatform identifies LinkedIn, GitHub, Portfolio, Behance, Medium, X/Twitter, YouTube, and custom links', () => {
@@ -956,5 +1024,75 @@ test('Parser handles spaced/numbered headings, inline headings, wrapped bullets,
   assert.equal(parsed.data.projects[0].technologies, 'Go, Apache Kafka');
 });
 
+test('PDF page slicing preserves atomic blocks and adds top breathing padding on continuation pages', () => {
+  const singlePage = computePageSlicesFromBounds(
+    [{ top: 40, bottom: 300, height: 260 }],
+    1100,
+    1123
+  );
+  assert.equal(singlePage.length, 1);
+  assert.equal(singlePage[0].topPx, 0);
+  assert.equal(singlePage[0].destOffsetYPx, 0);
 
+  const multiPage = computePageSlicesFromBounds(
+    [
+      { top: 40, bottom: 260, height: 220 },
+      { top: 280, bottom: 1020, height: 740 },
+      { top: 1040, bottom: 1280, height: 240 },
+      { top: 1300, bottom: 1620, height: 320 },
+    ],
+    1700,
+    1123
+  );
+  assert.equal(multiPage.length, 2);
+  assert.equal(multiPage[0].topPx, 0);
+  assert.equal(multiPage[0].destOffsetYPx, 0);
+  assert.ok(multiPage[1].topPx <= 1040);
+  assert.equal(multiPage[1].destOffsetYPx, 24);
+});
 
+test('normalizePdfTextEncoding folds Latin-Extended letters and currency symbols safely', () => {
+  const normalized = normalizePdfTextEncoding('Łukasz Šimon • €95k / ₹18L — Café');
+  assert.ok(normalized.includes('Lukasz Simon'));
+  assert.ok(normalized.includes('EUR 95k'));
+  assert.ok(normalized.includes('INR 18L'));
+  assert.ok(normalized.includes('Café'));
+});
+
+test('normalizeContactHref produces safe mailto/tel/https hrefs and blocks unsafe schemes', () => {
+  assert.equal(
+    normalizeContactHref({ key: 'email', kind: 'email', value: 'ayesha@studio.io' }),
+    'mailto:ayesha@studio.io'
+  );
+  assert.equal(
+    normalizeContactHref({ key: 'li', kind: 'linkedin', value: 'linkedin.com/in/ayesha' }),
+    'https://linkedin.com/in/ayesha'
+  );
+  assert.equal(
+    normalizeContactHref({ key: 'bad', kind: 'website', value: 'javascript:alert(1)' }),
+    null
+  );
+  assert.equal(
+    normalizeContactHref({ key: 'loc', kind: 'location', value: 'Dubai, UAE' }),
+    null
+  );
+});
+
+test('setTemplate preserves photoSettings.visible when cycling through Minimal template', () => {
+  const store = useResumeStore.getState();
+  store.loadSampleResume();
+  store.updatePersonal({ photo: 'data:image/jpeg;base64,fake' });
+  store.updatePhotoSettings({ visible: true });
+
+  store.setTemplate('modern');
+  assert.equal(useResumeStore.getState().resume.photoSettings.visible, true);
+
+  store.setTemplate('minimal');
+  assert.equal(useResumeStore.getState().resume.selectedTemplate, 'minimal');
+  assert.equal(useResumeStore.getState().resume.photoSettings.visible, true);
+
+  store.setTemplate('nordic');
+  assert.equal(useResumeStore.getState().resume.photoSettings.visible, true);
+
+  store.loadSampleResume();
+});

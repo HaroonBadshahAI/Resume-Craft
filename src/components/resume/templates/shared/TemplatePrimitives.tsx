@@ -37,6 +37,33 @@ export const ContactEntryIcon: React.FC<ContactItemIconProps> = ({
   }
 };
 
+export function normalizeContactHref(item: ContactEntry): string | null {
+  const raw = item.value.trim();
+  if (!raw) return null;
+  if (/^(javascript|data|vbscript):/i.test(raw)) return null;
+
+  if (item.kind === 'email') {
+    return raw.includes('@') ? `mailto:${raw}` : null;
+  }
+
+  if (item.kind === 'phone') {
+    const digits = raw.replace(/[^+\d]/g, '');
+    return digits.length >= 5 ? `tel:${digits}` : null;
+  }
+
+  if (
+    item.kind === 'linkedin' ||
+    item.kind === 'website' ||
+    item.kind === 'custom'
+  ) {
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(raw)) return `https://${raw}`;
+    return null;
+  }
+
+  return null;
+}
+
 interface ContactInlineListProps {
   items: ContactEntry[];
   separator?: React.ReactNode;
@@ -69,15 +96,26 @@ export const ContactInlineList: React.FC<ContactInlineListProps> = ({
           item.kind === 'custom' && item.label
             ? `${item.label}: ${item.value}`
             : item.value;
+        const href = normalizeContactHref(item);
 
         return (
           <React.Fragment key={item.key}>
             {idx > 0 && separator}
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
               {showIcon && (
                 <ContactEntryIcon item={item} className={iconClassName} />
               )}
-              <span>{text}</span>
+              {href ? (
+                <a
+                  href={href}
+                  tabIndex={-1}
+                  className="pointer-events-none text-inherit no-underline break-all"
+                >
+                  {text}
+                </a>
+              ) : (
+                <span>{text}</span>
+              )}
             </span>
           </React.Fragment>
         );
@@ -117,6 +155,7 @@ export const ContactStackList: React.FC<ContactStackListProps> = ({
           item.kind === 'custom' && item.label
             ? `${item.label}: ${item.value}`
             : item.value;
+        const href = normalizeContactHref(item);
         const shouldShowIcon =
           showIcons &&
           (item.kind === 'email' ||
@@ -129,7 +168,7 @@ export const ContactStackList: React.FC<ContactStackListProps> = ({
         return (
           <div
             key={item.key}
-            className={`${rowClassName} ${
+            className={`${rowClassName} min-w-0 ${
               truncate ? 'truncate' : item.kind !== 'phone' && item.kind !== 'location' ? 'break-all' : ''
             }`}
             style={isPrimaryLink && accentLinksStyle ? accentLinksStyle : undefined}
@@ -147,7 +186,19 @@ export const ContactStackList: React.FC<ContactStackListProps> = ({
                 />
               )
             )}
-            <span className={truncate ? 'truncate' : undefined}>{text}</span>
+            {href ? (
+              <a
+                href={href}
+                tabIndex={-1}
+                className={`pointer-events-none text-inherit no-underline min-w-0 ${
+                  truncate ? 'truncate' : 'break-all'
+                }`}
+              >
+                {text}
+              </a>
+            ) : (
+              <span className={truncate ? 'truncate' : undefined}>{text}</span>
+            )}
           </div>
         );
       })}
@@ -176,7 +227,7 @@ export const ResumeBulletList: React.FC<ResumeBulletListProps> = ({
     return (
       <ul className={`${listClassName} list-disc pl-4`}>
         {bullets.map((b, i) => (
-          <li key={i} className={itemClassName}>
+          <li key={i} data-pdf-block className={itemClassName}>
             {b}
           </li>
         ))}
@@ -187,7 +238,11 @@ export const ResumeBulletList: React.FC<ResumeBulletListProps> = ({
   return (
     <ul className={listClassName}>
       {bullets.map((b, i) => (
-        <li key={i} className={`${itemClassName} flex items-start gap-2`}>
+        <li
+          key={i}
+          data-pdf-block
+          className={`${itemClassName} flex items-start gap-2`}
+        >
           {variant === 'square' && (
             <span
               className="font-bold text-[11px] leading-none mt-1 shrink-0"

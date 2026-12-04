@@ -137,13 +137,13 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
                   data-pdf-block
                   className="p-3 rounded-md border border-slate-200 bg-slate-50/60"
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-[12px] font-bold text-slate-900">
+                  <div className="flex items-baseline justify-between gap-2 min-w-0">
+                    <h3 className="text-[12px] font-bold text-slate-900 min-w-0 break-words">
                       {proj.title}
                     </h3>
                     {proj.url.trim() && (
                       <span
-                        className="font-mono text-[10px] truncate max-w-[140px]"
+                        className="font-mono text-[10px] truncate max-w-[140px] shrink-0"
                         style={{ color: palette.textHex }}
                       >
                         {proj.url}
@@ -264,12 +264,14 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
           <h1 className="text-[28px] font-extrabold tracking-tight text-slate-950 leading-none">
             {personal.fullName || 'Your Full Name'}
           </h1>
-          <p
-            className="font-mono text-[13px] font-semibold"
-            style={{ color: palette.textHex }}
-          >
-            {personal.jobTitle || 'Software & Systems Engineer'}
-          </p>
+          {personal.jobTitle.trim() && (
+            <p
+              className="font-mono text-[13px] font-semibold"
+              style={{ color: palette.textHex }}
+            >
+              {personal.jobTitle}
+            </p>
+          )}
 
           <ContactInlineList
             items={contactItems}
@@ -303,7 +305,7 @@ export const TechTemplate: React.FC<TemplateProps> = ({ data }) => {
               </h2>
               <div className="flex-1 h-[1px] bg-slate-200" />
             </div>
-            <p className="text-[11.3px] leading-[1.58] text-slate-700">
+            <p className="text-[11.3px] leading-[1.58] text-slate-700 whitespace-pre-line">
               {summary}
             </p>
           </section>

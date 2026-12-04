@@ -88,6 +88,7 @@ interface ResumeStoreState {
   removeExperienceBullet: (expId: string, index: number) => void;
   improveExperienceBullets: (expId: string) => void;
   improveSingleExperienceBullet: (expId: string, index: number) => void;
+  improveAllExperienceBullets: () => void;
 
   // Education
   addEducation: () => void;
@@ -239,8 +240,6 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         selectedTemplate: template,
         photoSettings: {
           ...prev.photoSettings,
-          visible:
-            template === 'minimal' ? false : prev.photoSettings.visible,
           shape: meta ? meta.recommendedShape : prev.photoSettings.shape,
         },
       }));
@@ -510,6 +509,21 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
           return { ...item, achievements: nextBullets };
         }),
       }));
+    },
+
+    improveAllExperienceBullets: () => {
+      persistAndSet((prev) => ({
+        ...prev,
+        experience: prev.experience.map((item) => ({
+          ...item,
+          achievements: improveAllBullets(item.achievements),
+        })),
+      }));
+      get().addToast({
+        type: 'success',
+        title: 'Action Verbs Upgraded',
+        description: 'All experience bullets now lead with strong ATS action verbs.',
+      });
     },
 
     addEducation: () => {

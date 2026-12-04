@@ -99,7 +99,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
       className="relative min-h-0 flex-1 flex flex-col studio-dot-grid overflow-hidden"
     >
       {/* Top Studio Control Bar Inside Preview Panel */}
-      <div className="sticky top-0 z-10 h-11 px-4 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm shrink-0 flex items-center justify-between gap-3">
+      <div className="sticky top-0 z-10 h-11 px-4 border-b border-[#E5E7EB] dark:border-[#243049] bg-white/95 dark:bg-[#121A2E]/95 backdrop-blur-sm shrink-0 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {isEditorCollapsed && onExpandEditor && (
             <button
@@ -108,30 +108,30 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               onClick={onExpandEditor}
               aria-label="Show studio sidebar"
               title="Show studio sidebar"
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-slate-200/80 dark:hover:bg-[#243049] border border-[#E5E7EB] dark:border-[#243049] rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <PanelLeftOpen className="w-3.5 h-3.5 text-slate-700" />
+              <PanelLeftOpen className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1]" />
               <span>Show Studio</span>
             </button>
           )}
 
           {/* Clean Unboxed Document Metadata */}
-          <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
+          <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#CBD5E1] min-w-0">
             {onOpenDesign ? (
               <button
                 type="button"
                 onClick={onOpenDesign}
-                className="font-semibold text-slate-800 hover:text-indigo-600 transition-colors cursor-pointer truncate max-w-[160px] sm:max-w-none"
+                className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#3B5BDB] dark:hover:text-[#748FFC] transition-colors cursor-pointer truncate max-w-[160px] sm:max-w-none"
                 title="Customize template and color"
               >
                 {currentTpl.name}
               </button>
             ) : (
-              <span className="font-semibold text-slate-800 truncate">
+              <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                 {currentTpl.name}
               </span>
             )}
-            <span aria-hidden="true" className="text-slate-300">
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
               ·
             </span>
             <span className="inline-flex items-center gap-1 tabular-nums whitespace-nowrap shrink-0">
@@ -145,23 +145,23 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
         {/* Zoom Controls & Full Preview */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center bg-slate-100/90 border border-slate-200/80 rounded-lg p-0.5">
+          <div className="inline-flex items-center bg-[#F3F4F0] dark:bg-[#18223A] border border-[#E5E7EB] dark:border-[#243049] rounded-lg p-0.5">
             <button
               type="button"
               onClick={handleZoomOut}
               aria-label="Zoom out preview"
-              className="p-1 text-slate-600 hover:text-slate-950 hover:bg-white rounded-md transition-colors cursor-pointer"
+              className="p-1 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white dark:hover:bg-[#121A2E] rounded-md transition-colors cursor-pointer"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="px-2 text-xs font-mono font-semibold text-slate-800 tabular-nums">
+            <span className="px-2 text-xs font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
               {Math.round(scale * 100)}%
             </span>
             <button
               type="button"
               onClick={handleZoomIn}
               aria-label="Zoom in preview"
-              className="p-1 text-slate-600 hover:text-slate-950 hover:bg-white rounded-md transition-colors cursor-pointer"
+              className="p-1 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white dark:hover:bg-[#121A2E] rounded-md transition-colors cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -170,7 +170,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               onClick={handleResetZoom}
               title="Fit to width"
               aria-label="Reset zoom to fit width"
-              className="p-1 text-slate-500 hover:text-slate-950 hover:bg-white rounded-md transition-colors cursor-pointer border-l border-slate-200/70"
+              className="p-1 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-white dark:hover:bg-[#121A2E] rounded-md transition-colors cursor-pointer border-l border-[#E5E7EB] dark:border-[#243049]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -183,9 +183,9 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               onClick={onOpenFullPreview}
               aria-label="Full resume preview"
               title="Open full screen preview"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-200/90 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-white dark:bg-[#18223A] hover:bg-[#F3F4F0] dark:hover:bg-[#243049] border border-[#E5E7EB] dark:border-[#243049] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Maximize2 className="w-3.5 h-3.5 text-slate-600" />
+              <Maximize2 className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1]" />
               <span className="hidden sm:inline">Full Preview</span>
               <span className="sm:hidden">Full</span>
             </button>
@@ -221,6 +221,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
               ref={liveDocRef}
               data={resume}
               showPageGuides={pageCount > 1}
+              pageCount={pageCount}
             />
           </div>
         </div>

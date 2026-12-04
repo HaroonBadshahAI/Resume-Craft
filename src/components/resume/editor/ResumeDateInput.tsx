@@ -28,8 +28,8 @@ export const ResumeDateInput: React.FC<ResumeDateInputProps> = ({
   const isYearOnly = /^(?:19|20)\d{2}$/.test(trimmed);
 
   const borderClass = hasWarning
-    ? 'border-amber-400 bg-amber-50/30 focus:ring-amber-500/20 focus:border-amber-600'
-    : 'border-slate-200/90 bg-slate-50/75 hover:bg-slate-50 focus:bg-white focus:ring-slate-900/10 focus:border-slate-900 transition-colors';
+    ? 'border-amber-400 bg-amber-50/30 dark:bg-amber-950/20 focus:ring-amber-500/20 focus:border-amber-600'
+    : 'border-[#E5E7EB] dark:border-[#243049] bg-[#FAFAF7] dark:bg-[#0B1020] hover:bg-slate-50 dark:hover:bg-[#121A2E] focus:bg-white dark:focus:bg-[#121A2E] focus:ring-[#3B5BDB]/20 dark:focus:ring-[#748FFC]/30 focus:border-[#3B5BDB] dark:focus:border-[#748FFC] transition-colors';
 
   if (isYearOnly && !disabled) {
     return (
@@ -41,7 +41,7 @@ export const ResumeDateInput: React.FC<ResumeDateInputProps> = ({
           value={trimmed}
           onChange={(e) => onChange(e.target.value)}
           placeholder="YYYY or YYYY-MM"
-          className={`flex-1 min-w-0 px-3 py-2 text-sm border rounded-lg text-slate-900 focus:outline-none focus:ring-2 tabular-nums ${borderClass}`}
+          className={`flex-1 min-w-0 px-3 py-2 text-sm border rounded-lg text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 tabular-nums ${borderClass}`}
         />
         <select
           aria-label={`Select month for ${trimmed}`}
@@ -51,7 +51,7 @@ export const ResumeDateInput: React.FC<ResumeDateInputProps> = ({
               onChange(`${trimmed}-${e.target.value}`);
             }
           }}
-          className="px-2 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg text-slate-700 cursor-pointer shrink-0"
+          className="px-2 py-2 text-xs font-medium bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-slate-200/80 dark:hover:bg-[#243049] border border-[#E5E7EB] dark:border-[#243049] rounded-lg text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer shrink-0"
           title="Add month to year-only date"
         >
           <option value="">+ Month</option>
@@ -83,7 +83,7 @@ export const ResumeDateInput: React.FC<ResumeDateInputProps> = ({
       disabled={disabled}
       value={disabled ? '' : trimmed}
       onChange={(e) => onChange(e.target.value)}
-      className={`w-full px-3 py-2 text-sm border rounded-lg text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:ring-2 tabular-nums ${borderClass}`}
+      className={`w-full px-3 py-2 text-sm border rounded-lg text-[#0F172A] dark:text-[#F1F5F9] disabled:bg-slate-100 dark:disabled:bg-[#18223A]/60 disabled:text-slate-400 focus:outline-none focus:ring-2 tabular-nums ${borderClass}`}
     />
   );
 };
