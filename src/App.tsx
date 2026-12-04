@@ -1,26 +1,33 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useResumeStore } from './lib/resume/store';
 import { TEMPLATE_DEFINITIONS } from './lib/resume/types';
-import { ResumeEditor } from './components/resume/editor/ResumeEditor';
+import { calculateATSScore } from './lib/resume/ats-score';
+import {
+  FocusSectionRequest,
+  ResumeEditor,
+} from './components/resume/editor/ResumeEditor';
+import { DesignStudioPanel } from './components/resume/DesignStudioPanel';
+import { ATSReadiness } from './components/resume/ATSReadiness';
 import { ResumePreview } from './components/resume/ResumePreview';
 import { FullPreviewOverlay } from './components/resume/FullPreviewOverlay';
 import { ResumeDocument } from './components/resume/ResumeDocument';
 import { TemplateGallery } from './components/resume/TemplateGallery';
 import { ImportResumeDialog } from './components/resume/ImportResumeDialog';
-import { AccentColorPicker } from './components/resume/AccentColorPicker';
 import { ConfirmDialog } from './components/resume/ConfirmDialog';
 import { ToastViewport } from './components/resume/ToastViewport';
 import { A4_WIDTH_PX, exportResumeToPdf } from './lib/resume/pdf-export';
 import {
   Download,
-  LayoutTemplate,
   RotateCcw,
   FilePlus2,
   FileUp,
   Loader2,
-  PenLine,
-  Eye,
+  MoreHorizontal,
+  LayoutTemplate,
 } from 'lucide-react';
+
+type WorkspaceMode = 'content' | 'design' | 'ats';
+type MobileViewTab = WorkspaceMode | 'preview';
 
 export default function App() {
   const resume = useResumeStore((s) => s.resume);
@@ -31,22 +38,67 @@ export default function App() {
   const addToast = useResumeStore((s) => s.addToast);
 
   const exportContainerRef = useRef<HTMLDivElement | null>(null);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('content');
+  const [mobileTab, setMobileTab] = useState<MobileViewTab>('content');
+  const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [confirmMode, setConfirmMode] = useState<'sample' | 'new' | null>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
-  const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
   const [isFullPreviewOpen, setIsFullPreviewOpen] = useState(false);
+  const [focusSectionRequest, setFocusSectionRequest] =
+    useState<FocusSectionRequest | null>(null);
 
   useEffect(() => {
     hydrate();
   }, [hydrate]);
 
+  useEffect(() => {
+    if (!isMoreMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target as Node)
+      ) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMoreMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isMoreMenuOpen]);
+
+  const atsReport = useMemo(() => calculateATSScore(resume), [resume]);
+
   const activeTemplateMeta =
     TEMPLATE_DEFINITIONS.find((t) => t.id === resume.selectedTemplate) ||
     TEMPLATE_DEFINITIONS[0];
+
+  const handleSelectWorkspaceMode = (mode: WorkspaceMode) => {
+    setWorkspaceMode(mode);
+    setMobileTab(mode);
+    setIsEditorCollapsed(false);
+  };
+
+  const handleNavigateFromAts = (targetSectionId: string) => {
+    setWorkspaceMode('content');
+    setMobileTab('content');
+    setIsEditorCollapsed(false);
+    setFocusSectionRequest({
+      sectionId: targetSectionId,
+      nonce: Date.now(),
+    });
+  };
 
   const handleDownloadPdf = async () => {
     if (isExporting) return;
@@ -85,115 +137,183 @@ export default function App() {
     }
   };
 
+  const currentLeftView: WorkspaceMode =
+    mobileTab !== 'preview' ? mobileTab : workspaceMode;
+
   return (
     <div
       data-testid="app-shell"
       className="flex flex-col h-dvh overflow-hidden w-full relative bg-[#F8FAFC] text-[#0F172A]"
     >
-      {/* TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-30 h-13 lg:h-14 px-3.5 sm:px-5 lg:px-6 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 flex items-center justify-between gap-3 lg:gap-6 shrink-0">
-        {/* Zone 1: Brand Identity */}
+      {/* CALM 3-ZONE TOP HEADER */}
+      <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 bg-white border-b border-slate-200/90 flex items-center justify-between gap-4 lg:gap-8 shrink-0">
+        {/* Zone 1: Clean Brand Wordmark */}
         <a
           href="#top"
           onClick={(e) => e.preventDefault()}
-          className="inline-flex items-center gap-2.5 text-slate-950 whitespace-nowrap shrink-0 group"
+          className="font-display text-[17px] font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0"
         >
-          <span
-            aria-hidden="true"
-            className="w-7 h-7 rounded-lg bg-slate-950 text-white flex items-center justify-center shadow-xs group-hover:bg-indigo-600 transition-colors"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              className="w-4 h-4"
-              stroke="currentColor"
-              strokeWidth="1.75"
-            >
-              <rect x="2.5" y="2" width="11" height="12" rx="1.75" />
-              <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" strokeLinecap="round" />
-            </svg>
-          </span>
-          <span className="font-display text-[17px] font-bold tracking-tight text-slate-950">
-            ResumeCraft
-          </span>
+          ResumeCraft
         </a>
 
-        {/* Zone 2: Desktop Workspace Controls */}
+        {/* Zone 2: Clean Workspace Navigation (Desktop) */}
         <nav
-          aria-label="Resume customization and data controls"
-          className="hidden md:flex items-center gap-2 lg:gap-2.5"
+          aria-label="Primary workspace navigation"
+          className="hidden lg:flex items-center gap-7 h-full"
         >
-          {/* Template Gallery Trigger */}
           <button
             type="button"
-            data-testid="open-templates-btn"
-            onClick={() => setIsGalleryOpen(true)}
-            className="inline-flex items-center gap-2 h-9 px-3 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300/90 rounded-lg shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            data-testid="workspace-tab-content"
+            aria-current={workspaceMode === 'content' ? 'page' : undefined}
+            onClick={() => handleSelectWorkspaceMode('content')}
+            className={`h-full inline-flex items-center text-[13px] border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              workspaceMode === 'content' && !isEditorCollapsed
+                ? 'border-slate-950 text-slate-950 font-semibold'
+                : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
+            }`}
           >
-            <LayoutTemplate className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span className="hidden lg:inline text-slate-500 font-medium">
-              Template
-            </span>
-            <span className="text-slate-950 font-semibold max-w-[130px] truncate">
-              {activeTemplateMeta.name}
-            </span>
+            Content
           </button>
 
-          {/* Accent Color Selector & Custom Color Picker */}
-          <AccentColorPicker
-            align="right"
-            triggerTestId="accent-color-picker-trigger"
-          />
+          <button
+            type="button"
+            data-testid="workspace-tab-design"
+            aria-current={workspaceMode === 'design' ? 'page' : undefined}
+            onClick={() => handleSelectWorkspaceMode('design')}
+            className={`h-full inline-flex items-center text-[13px] border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              workspaceMode === 'design' && !isEditorCollapsed
+                ? 'border-slate-950 text-slate-950 font-semibold'
+                : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
+            }`}
+          >
+            Design
+          </button>
 
-          {/* Segmented Document Controls */}
-          <div className="inline-flex items-center h-9 p-0.5 bg-slate-100/90 border border-slate-200/80 rounded-lg shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsImportOpen(true)}
-              data-testid="toolbar-import-resume-button"
-              className="inline-flex items-center gap-1.5 h-full px-2.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-white rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            data-testid="workspace-tab-ats"
+            aria-current={workspaceMode === 'ats' ? 'page' : undefined}
+            onClick={() => handleSelectWorkspaceMode('ats')}
+            className={`h-full inline-flex items-center gap-1.5 text-[13px] border-b-2 -mb-[1px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              workspaceMode === 'ats' && !isEditorCollapsed
+                ? 'border-slate-950 text-slate-950 font-semibold'
+                : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
+            }`}
+          >
+            <span>ATS Check</span>
+            <span aria-hidden="true" className="text-slate-300">
+              ·
+            </span>
+            <span
+              data-testid="header-ats-score"
+              className={`font-mono text-xs tabular-nums ${
+                atsReport.totalScore >= 85
+                  ? 'text-emerald-700'
+                  : atsReport.totalScore >= 60
+                    ? 'text-indigo-600'
+                    : 'text-amber-700'
+              }`}
             >
-              <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Import</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setConfirmMode('sample')}
-              className="inline-flex items-center gap-1.5 h-full px-2.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-white rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-              <span>Sample</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setConfirmMode('new')}
-              className="inline-flex items-center gap-1.5 h-full px-2.5 text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-white rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <FilePlus2 className="w-3.5 h-3.5 text-slate-400" />
-              <span>New</span>
-            </button>
-          </div>
+              {atsReport.totalScore}
+            </span>
+          </button>
         </nav>
 
-        {/* Zone 3: Primary Export Action */}
+        {/* Zone 3: Document Actions & Primary Export CTA */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsImportOpen(true)}
-            className="md:hidden inline-flex items-center gap-1 h-8 px-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            data-testid="toolbar-import-resume-button"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <FileUp className="w-3.5 h-3.5 text-slate-600" />
+            <FileUp className="w-3.5 h-3.5 text-slate-500" />
             <span>Import</span>
           </button>
+
+          {/* Compact Overflow Menu for Secondary Document Actions */}
+          <div ref={moreMenuRef} className="relative">
+            <button
+              type="button"
+              data-testid="document-actions-menu-trigger"
+              onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+              aria-label="Document options"
+              aria-expanded={isMoreMenuOpen}
+              aria-haspopup="menu"
+              className="h-9 w-9 inline-flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {isMoreMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Document options"
+                className="absolute right-0 top-full mt-1.5 z-50 w-52 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setIsImportOpen(true);
+                  }}
+                  className="sm:hidden w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <FileUp className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Import Resume</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setIsGalleryOpen(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <LayoutTemplate className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Full Template Gallery</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="menu-load-sample-btn"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setConfirmMode('sample');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Load Sample Resume</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="menu-new-blank-btn"
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    setConfirmMode('new');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 flex items-center gap-2.5 cursor-pointer"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5 text-slate-500" />
+                  <span>New Blank Resume</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             disabled={isExporting}
             onClick={handleDownloadPdf}
             data-testid="download-pdf-button"
-            className="inline-flex items-center gap-2 h-9 px-3.5 sm:px-4 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.2)] transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-3.5 sm:px-4 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             {isExporting ? (
               <>
@@ -220,80 +340,88 @@ export default function App() {
         </div>
       )}
 
-      {/* COMPACT MOBILE VIEW & STYLE BAR (< lg) — Total sticky height ~102px (<13% of 844px) */}
-      <div className="lg:hidden sticky top-13 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200/90 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
-        <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileTab('editor')}
-            className={`py-1.5 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
-              mobileTab === 'editor'
-                ? 'bg-white text-slate-950 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <PenLine className="w-3 h-3" />
-            <span>Edit</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileTab('preview')}
-            className={`py-1.5 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
-              mobileTab === 'preview'
-                ? 'bg-white text-slate-950 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Eye className="w-3 h-3" />
-            <span>Preview</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsGalleryOpen(true)}
-            aria-label="Open templates"
-            className="md:hidden inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <LayoutTemplate className="w-3.5 h-3.5 text-slate-600" />
-            <span className="hidden xs:inline">Templates</span>
-          </button>
-
-          <div className="md:hidden shrink-0">
-            <AccentColorPicker
-              compact
-              align="right"
-              triggerTestId="mobile-accent-color-picker-trigger"
-            />
-          </div>
+      {/* COMPACT MOBILE WORKSPACE BAR (< lg) — Total sticky height = 56 + 44 = 100px (11.8% of 844px) */}
+      <div className="lg:hidden sticky top-14 z-20 h-11 bg-white border-b border-slate-200/90 px-3 flex items-center justify-between gap-2 shrink-0">
+        <div
+          role="tablist"
+          aria-label="Mobile workspace tabs"
+          className="flex-1 min-w-0 inline-flex items-center bg-slate-100 p-0.5 rounded-lg"
+        >
+          {(
+            [
+              { id: 'content', label: 'Content' },
+              { id: 'design', label: 'Design' },
+              { id: 'ats', label: `ATS · ${atsReport.totalScore}` },
+              { id: 'preview', label: 'Preview' },
+            ] as const
+          ).map((tab) => {
+            const active = mobileTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`mobile-tab-${tab.id}`}
+                onClick={() => {
+                  setMobileTab(tab.id);
+                  if (tab.id !== 'preview') {
+                    setWorkspaceMode(tab.id);
+                  }
+                }}
+                className={`flex-1 py-1 px-2 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                  active
+                    ? 'bg-white text-slate-950 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* MAIN WORKSPACE: LEFT 43% EDITOR | RIGHT 57% LIVE A4 PREVIEW */}
+      {/* MAIN WORKSPACE: LEFT STUDIO RAIL (CONTENT / DESIGN / ATS) | RIGHT LIVE A4 PREVIEW */}
       <main className="relative flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-hidden">
-        {/* LEFT PANEL — COLLAPSIBLE RESUME EDITOR */}
+        {/* LEFT PANEL — COLLAPSIBLE STUDIO WORKSPACE */}
         <section
-          aria-label="Resume Editor"
+          aria-label="Resume Studio Panel"
           data-testid="editor-layout-section"
-          className={`relative w-full lg:w-[44%] xl:w-[42%] lg:shrink-0 min-h-0 flex-1 lg:flex-none lg:h-full overflow-y-auto border-r border-slate-200/90 ${
-            mobileTab === 'editor' ? 'flex flex-col' : 'hidden'
+          className={`relative w-full lg:w-[46%] xl:w-[44%] lg:max-w-[660px] lg:shrink-0 min-h-0 flex-1 lg:flex-none lg:h-full overflow-hidden border-r border-slate-200/90 ${
+            mobileTab !== 'preview' ? 'flex flex-col' : 'hidden'
           } ${isEditorCollapsed ? 'lg:hidden' : 'lg:flex lg:flex-col'}`}
         >
-          <ResumeEditor
-            onOpenImport={() => setIsImportOpen(true)}
-            onRequestSample={() => setConfirmMode('sample')}
-            onRequestNew={() => setConfirmMode('new')}
-            onCollapseSidebar={() => setIsEditorCollapsed(true)}
-          />
+          {currentLeftView === 'content' && (
+            <ResumeEditor
+              onRequestSample={() => setConfirmMode('sample')}
+              onRequestNew={() => setConfirmMode('new')}
+              onCollapseSidebar={() => setIsEditorCollapsed(true)}
+              focusSectionRequest={focusSectionRequest}
+            />
+          )}
+
+          {currentLeftView === 'design' && (
+            <DesignStudioPanel
+              onCollapseSidebar={() => setIsEditorCollapsed(true)}
+              onOpenFullGalleryModal={() => setIsGalleryOpen(true)}
+            />
+          )}
+
+          {currentLeftView === 'ats' && (
+            <ATSReadiness
+              onNavigateToSection={handleNavigateFromAts}
+              onNavigateToDesign={() => handleSelectWorkspaceMode('design')}
+              onCollapseSidebar={() => setIsEditorCollapsed(true)}
+            />
+          )}
         </section>
 
-        {/* RIGHT PANEL — ATS READINESS & LIVE A4 PREVIEW */}
+        {/* RIGHT PANEL — DISTRACTION-FREE LIVE A4 PREVIEW */}
         <section
           aria-label="Resume Preview"
           data-testid="preview-layout-section"
-          className={`relative flex-1 min-w-0 min-h-0 lg:h-full overflow-y-auto ${
+          className={`relative flex-1 min-w-0 min-h-0 lg:h-full overflow-hidden ${
             mobileTab === 'preview' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'
           }`}
         >
@@ -301,6 +429,7 @@ export default function App() {
             isEditorCollapsed={isEditorCollapsed}
             onExpandEditor={() => setIsEditorCollapsed(false)}
             onOpenFullPreview={() => setIsFullPreviewOpen(true)}
+            onOpenDesign={() => handleSelectWorkspaceMode('design')}
           />
         </section>
       </main>
@@ -379,3 +508,4 @@ export default function App() {
     </div>
   );
 }
+

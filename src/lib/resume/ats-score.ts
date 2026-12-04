@@ -1,8 +1,15 @@
 import { ResumeData } from './types';
 import { STRONG_ACTION_VERBS } from './writing-assistant';
 
+export type ATSCategory =
+  | 'identity'
+  | 'experience'
+  | 'qualifications'
+  | 'credentials';
+
 export interface ATSCriterionResult {
   id: string;
+  category: ATSCategory;
   shortName: string;
   label: string;
   maxPoints: number;
@@ -13,6 +20,19 @@ export interface ATSCriterionResult {
   suggestion: string;
 }
 
+export interface ATSMetrics {
+  totalWords: number;
+  summaryWords: number;
+  experienceCount: number;
+  bulletCount: number;
+  strongVerbBulletCount: number;
+  quantifiedBulletCount: number;
+  skillsCount: number;
+  socialLinksCount: number;
+  isSingleColumnTemplate: boolean;
+  templateCompatibilityLabel: string;
+}
+
 export interface ATSScoreReport {
   totalScore: number; // 0 to 100
   passedCount: number;
@@ -20,10 +40,57 @@ export interface ATSScoreReport {
   ratingLabel: 'Needs Work' | 'Good Progress' | 'Strong' | 'ATS Ready';
   criteria: ATSCriterionResult[];
   missingCriticalFields: ATSCriterionResult[];
+  metrics: ATSMetrics;
+}
+
+export interface JobKeywordMatchResult {
+  hasInput: boolean;
+  matchPercentage: number;
+  totalKeywords: number;
+  matchedKeywords: string[];
+  missingKeywords: string[];
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,20}$/;
+const QUANTIFIED_METRIC_REGEX =
+  /(?:\b\d+(?:[.,]\d+)?\s*(?:%|x|k|m|b|\+|hrs?|hours?|days?|weeks?|months?|years?|users?|clients?|leads?|deals?|projects?|engineers?|team)\b|[$€£¥]\s*\d+|\b\d{2,}\b)/i;
+
+const SINGLE_COLUMN_ATS_TEMPLATES = new Set([
+  'classic',
+  'harvard',
+  'minimal',
+  'executive',
+  'tech',
+  'swiss',
+]);
+
+const JD_STOPWORDS = new Set([
+  'a', 'about', 'above', 'across', 'after', 'all', 'also', 'an', 'and', 'any',
+  'are', 'as', 'at', 'be', 'because', 'been', 'being', 'between', 'both',
+  'build', 'building', 'but', 'by', 'can', 'candidate', 'company', 'core',
+  'create', 'creating', 'day', 'deliver', 'delivering', 'demonstrated',
+  'description', 'develop', 'developing', 'driven', 'during', 'each', 'end',
+  'ensure', 'environment', 'equal', 'etc', 'excellent', 'experience',
+  'experienced', 'familiarity', 'fast', 'field', 'following', 'for', 'from',
+  'full', 'good', 'great', 'grow', 'growth', 'have', 'having', 'help', 'high',
+  'highly', 'ideal', 'including', 'industry', 'into', 'join', 'job', 'key',
+  'knowledge', 'lead', 'leading', 'level', 'like', 'looking', 'make', 'manage',
+  'management', 'may', 'minimum', 'more', 'most', 'must', 'need', 'new', 'not',
+  'now', 'of', 'on', 'one', 'only', 'opportunity', 'or', 'other', 'our', 'out',
+  'over', 'own', 'part', 'passion', 'people', 'per', 'plus', 'position',
+  'preferred', 'problem', 'process', 'processes', 'qualifications', 'quality',
+  'related', 'relevant', 'required', 'requirements', 'responsibilities',
+  'responsibility', 'results', 'role', 'roles', 'seeking', 'self', 'senior',
+  'several', 'should', 'similar', 'skills', 'solutions', 'some', 'someone',
+  'strong', 'such', 'support', 'supporting', 'team', 'teams', 'technical',
+  'technologies', 'technology', 'than', 'that', 'the', 'their', 'them', 'then',
+  'there', 'these', 'they', 'this', 'those', 'through', 'time', 'to', 'tools',
+  'top', 'toward', 'towards', 'track', 'understanding', 'up', 'use', 'using',
+  'various', 'very', 'want', 'we', 'well', 'what', 'when', 'where', 'which',
+  'while', 'who', 'will', 'with', 'within', 'without', 'work', 'working',
+  'world', 'would', 'year', 'years', 'you', 'your',
+]);
 
 function countWords(text: string): number {
   const trimmed = (text || '').trim();
@@ -63,6 +130,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'contact',
+    category: 'identity',
     shortName: 'Contact Details',
     label: 'Valid email & phone number',
     maxPoints: 15,
@@ -96,6 +164,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'summary',
+    category: 'identity',
     shortName: 'Professional Summary',
     label: 'Professional summary over 40 words',
     maxPoints: 15,
@@ -122,6 +191,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'skills',
+    category: 'qualifications',
     shortName: 'Skills',
     label: 'Five or more relevant skills',
     maxPoints: 15,
@@ -163,6 +233,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'experience-bullets',
+    category: 'experience',
     shortName: 'Experience Bullets',
     label: '3+ achievement bullets per role',
     maxPoints: 20,
@@ -187,6 +258,9 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
   );
   const strongBulletCount =
     allNonEmptyBullets.filter(startsWithStrongVerb).length;
+  const quantifiedBulletCount = allNonEmptyBullets.filter((b) =>
+    QUANTIFIED_METRIC_REGEX.test(b)
+  ).length;
   const actionVerbRatio =
     allNonEmptyBullets.length > 0
       ? strongBulletCount / allNonEmptyBullets.length
@@ -200,6 +274,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'action-verbs',
+    category: 'experience',
     shortName: 'Action Verbs',
     label: 'Bullets start with strong action verbs',
     maxPoints: 15,
@@ -242,6 +317,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'education',
+    category: 'credentials',
     shortName: 'Education',
     label: 'Complete education information',
     maxPoints: 10,
@@ -269,6 +345,7 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
 
   criteria.push({
     id: 'certifications',
+    category: 'credentials',
     shortName: 'Certifications',
     label: 'Professional certifications & credentials',
     maxPoints: 10,
@@ -299,6 +376,32 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
     ratingLabel = 'Good Progress';
   }
 
+  const totalWords =
+    summaryWordCount +
+    countWords(resume.personal.jobTitle) +
+    allNonEmptyBullets.reduce((acc, b) => acc + countWords(b), 0) +
+    meaningfulEducation.reduce(
+      (acc, e) => acc + countWords(`${e.degree} ${e.institution} ${e.description}`),
+      0
+    ) +
+    (resume.projects || []).reduce(
+      (acc, p) => acc + countWords(`${p.title} ${p.description} ${p.technologies}`),
+      0
+    ) +
+    validSkills.reduce((acc, s) => acc + countWords(s), 0);
+
+  const socialLinksCount =
+    (resume.personal.linkedin?.trim() ? 1 : 0) +
+    (resume.personal.website?.trim() ? 1 : 0) +
+    (resume.personal.customLinks || []).filter((l) => l.url.trim()).length;
+
+  const isSingleColumnTemplate = SINGLE_COLUMN_ATS_TEMPLATES.has(
+    resume.selectedTemplate
+  );
+  const templateCompatibilityLabel = isSingleColumnTemplate
+    ? 'Single-column linear reading order (optimal for legacy ATS parsers)'
+    : 'Two-column layout (great for human review & modern PDF parsers)';
+
   return {
     totalScore,
     passedCount,
@@ -306,5 +409,150 @@ export function calculateATSScore(resume: ResumeData): ATSScoreReport {
     ratingLabel,
     criteria,
     missingCriticalFields,
+    metrics: {
+      totalWords,
+      summaryWords: summaryWordCount,
+      experienceCount: meaningfulExperiences.length,
+      bulletCount: allNonEmptyBullets.length,
+      strongVerbBulletCount: strongBulletCount,
+      quantifiedBulletCount,
+      skillsCount,
+      socialLinksCount,
+      isSingleColumnTemplate,
+      templateCompatibilityLabel,
+    },
   };
 }
+
+/**
+ * Deterministic client-side keyword extractor & matcher for comparing a resume
+ * against a pasted job description (no AI/LLM inference).
+ */
+export function analyzeJobDescriptionMatch(
+  resume: ResumeData,
+  jobDescription: string
+): JobKeywordMatchResult {
+  const trimmedJd = (jobDescription || '').trim();
+  if (!trimmedJd) {
+    return {
+      hasInput: false,
+      matchPercentage: 0,
+      totalKeywords: 0,
+      matchedKeywords: [],
+      missingKeywords: [],
+    };
+  }
+
+  // Build searchable resume text corpus
+  const resumeCorpus = [
+    resume.personal.jobTitle,
+    resume.summary,
+    ...resume.skills,
+    ...resume.experience.flatMap((e) => [
+      e.jobTitle,
+      e.company,
+      ...e.achievements,
+    ]),
+    ...resume.education.flatMap((e) => [e.degree, e.institution, e.description]),
+    ...(resume.projects || []).flatMap((p) => [
+      p.title,
+      p.technologies,
+      p.description,
+    ]),
+    ...(resume.certifications || []).map((c) => `${c.name} ${c.issuer}`),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  // Extract candidate keywords:
+  // 1. Capitalized / acronym / slash / plus-sharp tokens & technical phrases
+  const keywordCounts = new Map<string, { display: string; weight: number }>();
+
+  const addCandidate = (rawToken: string, boost = 1) => {
+    const cleaned = rawToken
+      .replace(/^[,.;:()[\]'"/]+|[,.;:()[\]'"/]+$/g, '')
+      .trim();
+    if (cleaned.length < 2 || cleaned.length > 32) return;
+    if (/^\d+$/.test(cleaned)) return;
+    const lower = cleaned.toLowerCase();
+    if (JD_STOPWORDS.has(lower)) return;
+    // Skip plain single-word adjectives/adverbs ending in -ly
+    if (!cleaned.includes(' ') && lower.endsWith('ly') && lower.length > 4) return;
+
+    const existing = keywordCounts.get(lower);
+    if (existing) {
+      existing.weight += boost;
+      // Prefer title/uppercase display casing if encountered
+      if (/[A-Z]/.test(cleaned) && !/[A-Z]/.test(existing.display)) {
+        existing.display = cleaned;
+      }
+    } else {
+      keywordCounts.set(lower, { display: cleaned, weight: boost });
+    }
+  };
+
+  // Detect capitalized multi-word technical / domain phrases (e.g. "Google Analytics", "React Native", "Power BI")
+  const phraseMatches =
+    trimmedJd.match(/\b[A-Z][A-Za-z0-9.+#/-]*(?:\s+[A-Z][A-Za-z0-9.+#/-]*){1,2}\b/g) ||
+    [];
+  for (const phrase of phraseMatches) {
+    const parts = phrase.split(/\s+/);
+    if (parts.every((p) => !JD_STOPWORDS.has(p.toLowerCase()))) {
+      addCandidate(phrase, 3);
+    }
+  }
+
+  // Detect single tokens (prioritizing acronyms, mixed-case tools, slash terms like CI/CD, and repeated nouns)
+  const tokens = trimmedJd.split(/[\s,;()•|]+/);
+  for (const token of tokens) {
+    const cleaned = token.replace(/^[.:'"[\]]+|[.:'"[\]]+$/g, '');
+    if (!cleaned) continue;
+    const isSpecialTech =
+      /^[A-Z0-9]{2,8}$/.test(cleaned) ||
+      /[+#./]/.test(cleaned) ||
+      /^[a-z]+[A-Z]/.test(cleaned);
+    addCandidate(cleaned, isSpecialTech ? 3 : 1);
+  }
+
+  // Keep the most relevant unique keywords (up to 24), deduplicating substrings if phrase exists
+  const ranked = Array.from(keywordCounts.entries())
+    .filter(([, meta]) => meta.weight >= 2 || /^[A-Z]/.test(meta.display))
+    .sort((a, b) => b[1].weight - a[1].weight)
+    .slice(0, 24);
+
+  // Fallback if JD was all lowercase simple text
+  const finalEntries =
+    ranked.length >= 4
+      ? ranked
+      : Array.from(keywordCounts.entries())
+          .sort((a, b) => b[1].weight - a[1].weight)
+          .slice(0, 18);
+
+  const matchedKeywords: string[] = [];
+  const missingKeywords: string[] = [];
+
+  for (const [lower, meta] of finalEntries) {
+    const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i');
+    if (regex.test(resumeCorpus)) {
+      matchedKeywords.push(meta.display);
+    } else {
+      missingKeywords.push(meta.display);
+    }
+  }
+
+  const totalKeywords = matchedKeywords.length + missingKeywords.length;
+  const matchPercentage =
+    totalKeywords > 0
+      ? Math.round((matchedKeywords.length / totalKeywords) * 100)
+      : 0;
+
+  return {
+    hasInput: true,
+    matchPercentage,
+    totalKeywords,
+    matchedKeywords,
+    missingKeywords,
+  };
+}
+

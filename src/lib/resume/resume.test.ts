@@ -21,7 +21,10 @@ import {
   generateProfessionalSummary,
   getSuggestedSkills,
 } from './writing-assistant';
-import { calculateATSScore } from './ats-score';
+import {
+  calculateATSScore,
+  analyzeJobDescriptionMatch,
+} from './ats-score';
 import {
   detectSocialPlatform,
   getSocialPlatformMeta,
@@ -134,6 +137,24 @@ test('calculateATSScore evaluates Ayesha Khan sample resume at 100/100 and detec
     incompleteReport.criteria.find((c) => c.id === 'certifications')?.status,
     'missing'
   );
+  assert.ok(report.metrics.totalWords > 100);
+  assert.ok(report.metrics.quantifiedBulletCount >= 1);
+  assert.equal(report.metrics.isSingleColumnTemplate, false);
+});
+
+test('analyzeJobDescriptionMatch matches and detects missing keywords deterministically', () => {
+  const emptyResult = analyzeJobDescriptionMatch(SAMPLE_RESUME_DATA, '   ');
+  assert.equal(emptyResult.hasInput, false);
+  assert.equal(emptyResult.totalKeywords, 0);
+
+  const jd =
+    'Seeking a Senior Digital Marketing Manager with expertise in Google Analytics, SEO, HubSpot, Looker Studio, and Marketo.';
+  const result = analyzeJobDescriptionMatch(SAMPLE_RESUME_DATA, jd);
+  assert.equal(result.hasInput, true);
+  assert.ok(result.totalKeywords >= 3);
+  assert.ok(result.matchedKeywords.some((k) => /SEO/i.test(k)));
+  assert.ok(result.missingKeywords.some((k) => /Marketo/i.test(k)));
+  assert.ok(result.matchPercentage > 0 && result.matchPercentage < 100);
 });
 
 test('detectSocialPlatform identifies LinkedIn, GitHub, Portfolio, Behance, Medium, X/Twitter, YouTube, and custom links', () => {

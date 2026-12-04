@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useResumeStore } from '../../../lib/resume/store';
 import {
   DEFAULT_SECTION_ORDER,
@@ -9,14 +9,8 @@ import { ExperienceSection } from './ExperienceSection';
 import { EducationSection } from './EducationSection';
 import { SkillsAndLanguagesSection } from './SkillsAndLanguagesSection';
 import { ProjectsAndCertificationsSection } from './ProjectsAndCertificationsSection';
-import { ATSReadiness } from '../ATSReadiness';
 import {
-  FileUp,
   CheckCircle2,
-  GripVertical,
-  ArrowLeft,
-  ArrowRight,
-  X,
   RotateCcw,
   FilePlus2,
   PanelLeftClose,
@@ -39,27 +33,25 @@ const SECTION_TABS: Array<{ id: EditorFilterTab; label: string }> = [
   { id: 'projects', label: 'Projects & Certs' },
 ];
 
-const REORDERABLE_SECTION_LABELS: Record<ReorderableSectionId, string> = {
-  experience: 'Experience',
-  education: 'Education',
-  projects: 'Projects & Certs',
-};
+export interface FocusSectionRequest {
+  sectionId: string;
+  nonce: number;
+}
 
 interface ResumeEditorProps {
-  onOpenImport?: () => void;
   onRequestSample?: () => void;
   onRequestNew?: () => void;
   onCollapseSidebar?: () => void;
+  focusSectionRequest?: FocusSectionRequest | null;
 }
 
 export const ResumeEditor: React.FC<ResumeEditorProps> = ({
-  onOpenImport,
   onRequestSample,
   onRequestNew,
   onCollapseSidebar,
+  focusSectionRequest,
 }) => {
   const [activeSection, setActiveSection] = useState<EditorFilterTab>('all');
-  const [showImportBanner, setShowImportBanner] = useState(true);
 
   const resume = useResumeStore((s) => s.resume);
   const recentlyImportedHighlight = useResumeStore(
@@ -68,10 +60,22 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
   const sectionOrder = useResumeStore(
     (s) => s.resume.sectionOrder || DEFAULT_SECTION_ORDER
   );
-  const reorderSections = useResumeStore((s) => s.reorderSections);
 
-  const [draggedSecIdx, setDraggedSecIdx] = useState<number | null>(null);
-  const [dragOverSecIdx, setDragOverSecIdx] = useState<number | null>(null);
+  useEffect(() => {
+    if (!focusSectionRequest) return;
+    setActiveSection('all');
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(focusSectionRequest.sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('ring-2', 'ring-slate-900');
+        window.setTimeout(() => {
+          el.classList.remove('ring-2', 'ring-slate-900');
+        }, 1600);
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [focusSectionRequest]);
 
   const getTabCount = (id: EditorFilterTab): number | null => {
     switch (id) {
@@ -88,45 +92,6 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
     }
   };
 
-  const handleSectionDragStart = (
-    e: React.DragEvent<HTMLElement>,
-    index: number
-  ) => {
-    setDraggedSecIdx(index);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('application/x-resume-section', String(index));
-  };
-
-  const handleSectionDragOver = (
-    e: React.DragEvent<HTMLElement>,
-    index: number
-  ) => {
-    if (draggedSecIdx === null) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    if (dragOverSecIdx !== index) {
-      setDragOverSecIdx(index);
-    }
-  };
-
-  const handleSectionDrop = (
-    e: React.DragEvent<HTMLElement>,
-    targetIndex: number
-  ) => {
-    if (draggedSecIdx === null) return;
-    e.preventDefault();
-    if (draggedSecIdx !== targetIndex) {
-      reorderSections(draggedSecIdx, targetIndex);
-    }
-    setDraggedSecIdx(null);
-    setDragOverSecIdx(null);
-  };
-
-  const handleSectionDragEnd = () => {
-    setDraggedSecIdx(null);
-    setDragOverSecIdx(null);
-  };
-
   const renderSectionById = (sectionId: ReorderableSectionId) => {
     switch (sectionId) {
       case 'experience':
@@ -141,12 +106,12 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
   return (
     <div
       data-testid="resume-editor-panel"
-      className="relative min-h-0 flex-1 flex flex-col bg-[#F8FAFC] overflow-hidden"
+      className="relative min-h-0 flex-1 flex flex-col bg-[#F8FAFC] overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll lg:overflow-hidden"
     >
-      {/* Sticky Underline Section Navigation Bar */}
-      <div className="sticky top-0 z-10 px-4 lg:px-5 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
+      {/* Underline Section Navigation Bar (scrolls on mobile, pinned on desktop) */}
+      <div className="lg:sticky lg:top-0 z-10 h-11 px-4 lg:px-5 bg-white border-b border-slate-200/90 flex items-center justify-between gap-2 shrink-0">
         <div
-          className="flex-1 min-w-0 flex items-center gap-4 overflow-x-auto"
+          className="flex-1 min-w-0 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 overflow-x-auto h-full"
           role="tablist"
           aria-label="Resume editor sections"
         >
@@ -160,13 +125,20 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveSection(tab.id)}
-                className={`relative py-3 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border-b-2 -mb-[1px] ${
+                className={`relative h-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 border-b-2 -mb-[1px] ${
                   isActive
                     ? 'border-slate-950 text-slate-950'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <span>{tab.label}</span>
+                {tab.id === 'projects' ? (
+                  <>
+                    <span className="sm:hidden">Projects</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </>
+                ) : (
+                  <span>{tab.label}</span>
+                )}
                 {count !== null && count > 0 && (
                   <span
                     className={`text-[11px] font-mono tabular-nums ${
@@ -186,8 +158,8 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
             type="button"
             data-testid="collapse-editor-btn"
             onClick={onCollapseSidebar}
-            title="Collapse edit sidebar"
-            aria-label="Collapse edit sidebar"
+            title="Collapse studio sidebar"
+            aria-label="Collapse studio sidebar"
             className="hidden lg:inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-950 hover:bg-slate-100 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <PanelLeftClose className="w-3.5 h-3.5" />
@@ -199,115 +171,8 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
       {/* Scrollable Editor Canvas */}
       <div
         data-testid="resume-editor-scroll-container"
-        className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll p-4 sm:p-5 space-y-4"
+        className="relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto overflow-x-hidden lg:overscroll-contain studio-scroll p-4 sm:p-5 space-y-5"
       >
-        {/* ATS Readiness Scorecard & Actionable Suggestions */}
-        <ATSReadiness />
-
-        {/* Dismissible Onboarding Import Strip */}
-        {onOpenImport && showImportBanner && (
-          <div
-            data-testid="onboarding-import-card"
-            className="px-4 py-3 rounded-xl bg-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-xs font-semibold text-slate-900">
-                Already have a resume? Upload it and redesign it in seconds.
-              </p>
-              <p className="text-[11px] text-slate-500">
-                PDF (text &amp; scanned OCR) · Word (.docx) · Markdown (.md) · Plain Text (.txt)
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenImport}
-                data-testid="import-existing-resume-button"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <FileUp className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Import Existing Resume</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowImportBanner(false)}
-                aria-label="Dismiss import prompt"
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Section Order Rail (visible in All view) */}
-        {activeSection === 'all' && (
-          <div
-            data-testid="section-reorder-bar"
-            className="px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-          >
-            <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
-              Section Order
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {sectionOrder.map((secId, idx) => {
-                const isDragging = draggedSecIdx === idx;
-                const isDragOver =
-                  dragOverSecIdx === idx && draggedSecIdx !== idx;
-                return (
-                  <div
-                    key={secId}
-                    data-testid={`section-order-pill-${secId}`}
-                    draggable
-                    onDragStart={(e) => handleSectionDragStart(e, idx)}
-                    onDragOver={(e) => handleSectionDragOver(e, idx)}
-                    onDrop={(e) => handleSectionDrop(e, idx)}
-                    onDragEnd={handleSectionDragEnd}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-medium select-none cursor-grab active:cursor-grabbing transition-all ${
-                      isDragging
-                        ? 'opacity-50 border-slate-400 bg-slate-100'
-                        : isDragOver
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
-                          : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-800'
-                    }`}
-                  >
-                    <GripVertical className="w-3 h-3 text-slate-400" />
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                      {idx + 1}.
-                    </span>
-                    <span className="text-[11px] font-semibold">
-                      {REORDERABLE_SECTION_LABELS[secId]}
-                    </span>
-                    <div className="flex items-center gap-0.5 ml-0.5 pl-1 border-l border-slate-200">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        data-testid={`move-section-left-${secId}`}
-                        onClick={() => reorderSections(idx, idx - 1)}
-                        aria-label={`Move ${REORDERABLE_SECTION_LABELS[secId]} earlier`}
-                        className="p-0.5 text-slate-400 hover:text-slate-900 disabled:opacity-25 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === sectionOrder.length - 1}
-                        data-testid={`move-section-right-${secId}`}
-                        onClick={() => reorderSections(idx, idx + 1)}
-                        aria-label={`Move ${REORDERABLE_SECTION_LABELS[secId]} later`}
-                        className="p-0.5 text-slate-400 hover:text-slate-900 disabled:opacity-25 cursor-pointer"
-                      >
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Highlight banner when sections were just populated from import */}
         {recentlyImportedHighlight && (
           <div
@@ -334,18 +199,8 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
 
           {activeSection === 'all' ? (
             <>
-              {sectionOrder.map((secId, idx) => (
-                <div
-                  key={secId}
-                  data-testid={`editor-ordered-section-${secId}`}
-                  onDragOver={(e) => handleSectionDragOver(e, idx)}
-                  onDrop={(e) => handleSectionDrop(e, idx)}
-                  className={
-                    dragOverSecIdx === idx && draggedSecIdx !== idx
-                      ? 'ring-2 ring-indigo-600/30 rounded-2xl'
-                      : ''
-                  }
-                >
+              {sectionOrder.map((secId) => (
+                <div key={secId} data-testid={`editor-ordered-section-${secId}`}>
                   {renderSectionById(secId)}
                 </div>
               ))}
@@ -363,7 +218,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
           )}
         </div>
 
-        {/* Mobile Quick Data Actions (keeps sticky header compact) */}
+        {/* Mobile Quick Data Actions */}
         {(onRequestSample || onRequestNew) && (
           <div className="md:hidden pt-2 pb-4 flex items-center justify-between gap-2 border-t border-slate-200/80">
             {onRequestSample && (
@@ -392,3 +247,4 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
     </div>
   );
 };
+

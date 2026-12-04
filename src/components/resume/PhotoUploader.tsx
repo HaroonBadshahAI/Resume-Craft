@@ -117,7 +117,7 @@ export const PhotoUploader: React.FC = () => {
             type="button"
             disabled={isProcessing}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold text-white bg-slate-950 hover:bg-slate-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isProcessing ? 'Processing...' : personal.photo ? 'Change Photo' : 'Upload Photo'}
           </button>
