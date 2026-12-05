@@ -12,6 +12,8 @@ export const BRAND = {
   name: 'ResumeCraft',
   tagline: 'Free ATS-ready resume builder that stays in your browser.',
   shortPromise: 'No signup. No payment. No watermark. 100% free.',
+  privacyBadgeShort: 'Local browser storage',
+  uiPolicyNote: '100% free open-source stack · Zero tracking cookies',
   storageNotice:
     'Your data is saved only on this device. Nothing is uploaded to any server.',
   domain: 'resumecraft.app',

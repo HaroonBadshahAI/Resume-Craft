@@ -1,6 +1,7 @@
 import React from 'react';
 import { CANONICAL_RESUME_SWATCHES } from '../../config/brand';
 import { TEMPLATE_DEFINITIONS, TemplateCategory } from '../../lib/resume/types';
+import { Tabs, TabsList, TabsTrigger } from '../ui';
 
 export type TemplateBrowserFilter = 'all' | TemplateCategory;
 
@@ -48,32 +49,27 @@ export const TemplateBrowserBar: React.FC<TemplateBrowserBarProps> = ({
 }) => {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-y border-[#E5E7EB] dark:border-[#243049]">
-      <div
-        role="tablist"
-        aria-label="Template category filter"
-        className="inline-flex items-center gap-1 overflow-x-auto studio-scroll"
+      <Tabs
+        value={filter}
+        onValueChange={(next) => onFilterChange(next as TemplateBrowserFilter)}
       >
-        {TEMPLATE_FILTER_TABS.map((tab) => {
-          const active = filter === tab.id;
-          return (
-            <button
+        <TabsList
+          variant="segmented"
+          aria-label="Template category filter"
+          className="overflow-x-auto no-scrollbar max-w-full"
+        >
+          {TEMPLATE_FILTER_TABS.map((tab) => (
+            <TabsTrigger
               key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
+              value={tab.id}
               data-testid={`${testIdPrefix}-tab-${tab.id}`}
-              onClick={() => onFilterChange(tab.id)}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-                active
-                  ? 'bg-[#0F172A] text-white dark:bg-[#F1F5F9] dark:text-[#0B1020]'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] hover:bg-[#F3F4F0] dark:hover:bg-[#18223A]'
-              }`}
+              className="tabular-nums"
             >
               {tab.label} ({tab.count})
-            </button>
-          );
-        })}
-      </div>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <div className="flex items-center gap-3 shrink-0">
         <span className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] whitespace-nowrap">

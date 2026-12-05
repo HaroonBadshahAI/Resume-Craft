@@ -83,3 +83,23 @@
 - **Builder Sidebar ATS Readiness Widget (`src/components/resume/SidebarAtsWidget.tsx`, `ResumeEditor.tsx`):** Added live ATS Readiness Score card (`/100`, 4-pillar summary, next fix shortcut, Full ATS Check link) directly inside the Content editing sidebar.
 - **Education Date Validation & 360px Mobile Tab Fix (`store.ts`, `ResumeEditor.tsx`):** Updated `updateEducation()` to use `isEndBeforeStart()` for year-only end dates and tightened `360px` mobile section tab spacing to eliminate mid-word clipping.
 - **Unit Tests (`src/lib/resume/resume.test.ts`):** Added tests for `updateEducation`, `createAutosaveController`, and `jsPDF` + `pdfjs-dist` text/link extraction roundtrip.
+
+## Master Build v2 · Phase 2 — Design System & Reusable UI Components (2026-12-05)
+
+### Free Open-Source License Ledger & Class Utility
+- **License Inventory (`THIRD_PARTY_LICENSES.md`):** Recorded every runtime and dev dependency (`@radix-ui/react-dialog`, `@radix-ui/react-tabs`, `pdfjs-dist`, `tesseract.js`, `mammoth`, `jspdf`, `jszip`, `lucide-react`, `motion`, `zustand`, `clsx`, `tailwind-merge`, etc.), installed versions, SPDX licenses, Open Font License (`OFL-1.1`) typography, and local Tesseract `eng.traineddata` (`Apache-2.0`).
+- **Tailwind Merge Utility (`src/lib/utils.ts`):** Added `cn()` combining `clsx` and `tailwind-merge`.
+
+### Reusable Accessible UI Primitives (`src/components/ui/`)
+- Built and exported a cohesive Ink & Indigo component suite via `src/components/ui/index.ts`:
+  - `SectionHeader` (`h1`/`h2`/`h3`, mono eyebrow, balanced description, `action`/`meta` slots, optional hairline divider).
+  - `Button` + pure `buttonVariants` (`primary`, `secondary`, `outline`, `ghost`, `danger`; `sm`/`md`/`lg`/`icon`; `loading` spinner, icon slots).
+  - `Input`, `Textarea`, `FieldLabel`, and `Select` (`aria-invalid`, `aria-describedby` error/hint messages, Lucide chevron).
+  - `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`), compact rectangular `Badge` (`neutral`, `accent`, `success`, `warning`, `danger`, `outline`), `EmptyState`, `Skeleton` (`SkeletonText`, `ResumeCardSkeleton`), and `ToastItem`/`ToastContainer`.
+  - Accessible `@radix-ui/react-dialog`-backed `Modal` (focus trap, Escape/backdrop dismissal, responsive scroll, `sm`–`xl` sizing) and `@radix-ui/react-tabs`-backed `Tabs` (`segmented` and `underline` variants with keyboard arrow navigation).
+
+### Theme Tokens & Component Adoption
+- **Theme Tokens (`src/index.css`, `src/config/brand.ts`):** Added `--rc-ring`, `--rc-shadow-card`, `--rc-radius-*`, `.no-scrollbar`, and centralized privacy/free-policy copy (`privacyBadgeShort`, `uiPolicyNote`).
+- **Site & Builder Adoption:** Removed the decorative colored dot next to the navbar wordmark (`SiteNavbar.tsx`), wired `ConfirmDialog.tsx` to Radix `Modal` + `Button`, refactored `ToastViewport.tsx` to `ToastContainer`/`ToastItem`, upgraded `TemplateBrowserBar.tsx` to keyboard-accessible Radix `Tabs`, and adopted `SectionHeader`, `buttonVariants`, and `EmptyState` across `HomePage.tsx`, `TemplatesPage.tsx`, `ExamplesPage.tsx`, `SiteFooter.tsx`, `ExperienceSection.tsx`, and `EducationSection.tsx`.
+- **Verification:** Passed **54/54** `node:test` specs (including `src/components/ui/ui.test.ts` validating variants and `THIRD_PARTY_LICENSES.md` package parity), `vite build`, `tsc --noEmit`, and headless Chromium inspection across `1440px` and `360px` Light/Dark modes with `0` console errors.
+

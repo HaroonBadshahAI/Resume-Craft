@@ -12,6 +12,7 @@ import { TemplateShowcaseSection } from '../components/site/landing/TemplateShow
 import { AtsSpotlightSection } from '../components/site/landing/AtsSpotlightSection';
 import { FaqSection } from '../components/site/landing/FaqSection';
 import { TRUST_PROOF_STATS } from '../components/site/landing/landing-data';
+import { SectionHeader, buttonVariants } from '../components/ui';
 
 export default function HomePage() {
   const prefersReducedMotion = useReducedMotion();
@@ -50,7 +51,7 @@ export default function HomePage() {
                 <Link
                   to="/builder"
                   data-testid="hero-open-builder"
-                  className="inline-flex items-center gap-2 h-12 px-6 text-sm font-semibold rounded-lg bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] transition-colors whitespace-nowrap"
+                  className={buttonVariants({ variant: 'primary', size: 'lg' })}
                 >
                   <span>Open Resume Builder</span>
                   <ArrowRight className="w-4 h-4" />
@@ -59,7 +60,7 @@ export default function HomePage() {
                 <Link
                   to="/templates"
                   data-testid="hero-browse-templates"
-                  className="inline-flex items-center gap-2 h-12 px-5 text-sm font-semibold rounded-lg border border-[#E5E7EB] dark:border-[#243049] bg-[#FFFFFF] dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#3B5BDB] dark:hover:border-[#748FFC] transition-colors whitespace-nowrap"
+                  className={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-5' })}
                 >
                   <span>Browse 10 Templates</span>
                 </Link>
@@ -138,31 +139,21 @@ export default function HomePage() {
         aria-labelledby="examples-heading"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-22 space-y-8"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#3B5BDB] dark:text-[#748FFC]">
-              Role Starters
-            </p>
-            <h2
-              id="examples-heading"
-              className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]"
+        <SectionHeader
+          id="examples-heading"
+          eyebrow="Role Starters"
+          title="Start from a realistic role example"
+          description="Load a complete, ATS-scored profile into the Builder and replace the details with your own career history."
+          action={
+            <Link
+              to="/examples"
+              className="text-sm font-semibold text-[#3B5BDB] dark:text-[#748FFC] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
-              Start from a realistic role example
-            </h2>
-            <p className="text-sm text-[#475569] dark:text-[#CBD5E1]">
-              Load a complete, ATS-scored profile into the Builder and replace the details
-              with your own career history.
-            </p>
-          </div>
-
-          <Link
-            to="/examples"
-            className="text-sm font-semibold text-[#3B5BDB] dark:text-[#748FFC] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-          >
-            <span>View all {READY_TO_USE_STARTER_RESUMES.length} examples</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+              <span>View all {READY_TO_USE_STARTER_RESUMES.length} examples</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          }
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-3 border-y border-[#E5E7EB] dark:border-[#243049] divide-y md:divide-y-0 md:divide-x divide-[#E5E7EB] dark:divide-[#243049]">
           {featuredExamples.map((preset) => (

@@ -5,6 +5,7 @@ import { READY_TO_USE_STARTER_RESUMES } from '../lib/resume/sample-data';
 import { Link } from '../lib/router';
 import { ScaledResumeSheet } from '../components/resume/ScaledResumeSheet';
 import { SiteLayout } from '../components/site/SiteLayout';
+import { SectionHeader, buttonVariants } from '../components/ui';
 
 export default function ExamplesPage() {
   return (
@@ -13,24 +14,14 @@ export default function ExamplesPage() {
       description="Explore complete, ATS-ready resume examples across marketing, software engineering, finance, product design, and operations."
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E5E7EB] dark:border-[#243049]">
-          <div className="max-w-2xl space-y-2.5">
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#3B5BDB] dark:text-[#748FFC]">
-              Starter Profiles
-            </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
-              Resume Examples by Role
-            </h1>
-            <p className="text-sm sm:text-base text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
-              Inspect realistic, ATS-scored starter resumes across five career paths and
-              open any profile directly inside the Builder.
-            </p>
-          </div>
-
-          <p className="font-mono text-xs text-[#475569] dark:text-[#CBD5E1] shrink-0 tabular-nums">
-            {READY_TO_USE_STARTER_RESUMES.length} Complete Profiles
-          </p>
-        </header>
+        <SectionHeader
+          as="h1"
+          eyebrow="Starter Profiles"
+          title="Resume Examples by Role"
+          description="Inspect realistic, ATS-scored starter resumes across five career paths and open any profile directly inside the Builder."
+          meta={`${READY_TO_USE_STARTER_RESUMES.length} Complete Profiles`}
+          divider
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
           {READY_TO_USE_STARTER_RESUMES.map((preset) => {
@@ -90,14 +81,14 @@ export default function ExamplesPage() {
                 <div className="flex items-center gap-2.5 pt-3 border-t border-[#E5E7EB] dark:border-[#243049]">
                   <Link
                     to={`/builder?example=${preset.id}`}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 px-4 text-xs font-semibold rounded-lg bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] transition-colors whitespace-nowrap"
+                    className={buttonVariants({ variant: 'primary', size: 'md', className: 'flex-1 text-xs' })}
                   >
                     <span>Use Example</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link
                     to={`/examples/${preset.id}`}
-                    className="inline-flex items-center justify-center h-10 px-3.5 text-xs font-semibold rounded-lg border border-[#E5E7EB] dark:border-[#243049] bg-[#FFFFFF] dark:bg-[#121A2E] text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#3B5BDB] dark:hover:border-[#748FFC] transition-colors whitespace-nowrap"
+                    className={buttonVariants({ variant: 'outline', size: 'md', className: 'px-3.5 text-xs' })}
                   >
                     Preview
                   </Link>

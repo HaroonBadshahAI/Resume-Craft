@@ -12,6 +12,7 @@ import {
   ArrowDown,
   ChevronDown,
 } from 'lucide-react';
+import { Button, EmptyState } from '../../ui';
 
 const STUDIO_INPUT_CLASS =
   'w-full px-3 py-2 text-sm bg-[#FAFAF7] dark:bg-[#0B1020] hover:bg-slate-50 dark:hover:bg-[#18223A] focus:bg-white dark:focus:bg-[#121A2E] border border-[#E5E7EB] dark:border-[#243049] rounded-lg text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/20 dark:focus:ring-[#748FFC]/30 focus:border-[#3B5BDB] dark:focus:border-[#748FFC] transition-colors';
@@ -90,32 +91,32 @@ export const ExperienceSection: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={addExperience}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          leftIcon={<Plus className="w-3.5 h-3.5" />}
         >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Experience</span>
-        </button>
+          Add Experience
+        </Button>
       </div>
 
       {experience.length === 0 ? (
-        <div className="py-8 text-center border border-dashed border-[#E5E7EB] dark:border-[#243049] rounded-xl space-y-2">
-          <Briefcase className="w-6 h-6 text-slate-400 mx-auto" />
-          <p className="text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">No work experience entries yet</p>
-          <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
-            Add your current and past positions to showcase your career progression.
-          </p>
-          <button
-            type="button"
-            onClick={addExperience}
-            className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] bg-[#F3F4F0] dark:bg-[#18223A] hover:bg-slate-200 dark:hover:bg-[#243049] rounded-lg transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add First Role</span>
-          </button>
-        </div>
+        <EmptyState
+          icon={<Briefcase className="w-5 h-5" />}
+          title="No work experience entries yet"
+          description="Add your current and past positions to showcase your career progression."
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={addExperience}
+              leftIcon={<Plus className="w-3.5 h-3.5" />}
+            >
+              Add First Role
+            </Button>
+          }
+        />
       ) : (
         <div className="divide-y divide-[#E5E7EB] dark:divide-[#243049]">
           {experience.map((exp, idx) => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import { Link, useRouter } from '../../lib/router';
+import { buttonVariants } from '../ui';
 import { ThemeToggle } from './ThemeToggle';
 
 export const SiteNavbar: React.FC = () => {
@@ -18,13 +19,9 @@ export const SiteNavbar: React.FC = () => {
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="inline-flex items-baseline gap-0.5 font-display text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B5BDB] dark:focus-visible:ring-[#748FFC] rounded"
+          className="inline-flex items-center font-display text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B5BDB] dark:focus-visible:ring-[#748FFC] rounded"
         >
-          <span>{BRAND.name}</span>
-          <span
-            aria-hidden="true"
-            className="inline-block w-1.5 h-1.5 rounded-full bg-[#3B5BDB] dark:bg-[#748FFC] ml-0.5"
-          />
+          {BRAND.name}
         </Link>
 
         {/* Zone 2: Clean Single-Line Navigation Links */}
@@ -63,7 +60,7 @@ export const SiteNavbar: React.FC = () => {
             to="/builder"
             data-testid="navbar-open-builder"
             onClick={() => setMobileOpen(false)}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 text-xs sm:text-[13px] font-semibold rounded-lg bg-[#3B5BDB] hover:bg-[#2F4AC0] text-white dark:bg-[#748FFC] dark:hover:bg-[#91A7FF] dark:text-[#0B1020] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#3B5BDB] dark:focus-visible:ring-[#748FFC]"
+            className={buttonVariants({ variant: 'primary', size: 'md' })}
           >
             <span>Open Builder</span>
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />

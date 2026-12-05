@@ -86,7 +86,7 @@ export const SiteFooter: React.FC = () => {
               &copy; {year} {BRAND.name}
             </span>
             <span aria-hidden="true">·</span>
-            <span>No tracking cookies</span>
+            <span>{BRAND.uiPolicyNote}</span>
             <span aria-hidden="true">·</span>
             <a
               href={`mailto:${BRAND.supportEmail}`}
