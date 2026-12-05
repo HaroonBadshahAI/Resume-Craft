@@ -9,6 +9,7 @@ import { ExperienceSection } from './ExperienceSection';
 import { EducationSection } from './EducationSection';
 import { SkillsAndLanguagesSection } from './SkillsAndLanguagesSection';
 import { ProjectsAndCertificationsSection } from './ProjectsAndCertificationsSection';
+import { SidebarAtsWidget } from '../SidebarAtsWidget';
 import {
   CheckCircle2,
   RotateCcw,
@@ -42,6 +43,7 @@ interface ResumeEditorProps {
   onRequestSample?: () => void;
   onRequestNew?: () => void;
   onCollapseSidebar?: () => void;
+  onOpenAtsCheck?: () => void;
   focusSectionRequest?: FocusSectionRequest | null;
 }
 
@@ -49,6 +51,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
   onRequestSample,
   onRequestNew,
   onCollapseSidebar,
+  onOpenAtsCheck,
   focusSectionRequest,
 }) => {
   const [activeSection, setActiveSection] = useState<EditorFilterTab>('all');
@@ -68,7 +71,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
       const el = document.getElementById(focusSectionRequest.sectionId);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        el.classList.add('ring-2', 'ring-slate-900');
+        el.classList.add('ring-2', 'ring-[#3B5BDB]', 'dark:ring-[#748FFC]');
         const fields = Array.from(
           el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
             'input:not([type="file"]):not([type="hidden"]):not([type="checkbox"]):not([disabled]), textarea:not([disabled])'
@@ -82,7 +85,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
           targetField.focus({ preventScroll: true });
         }
         window.setTimeout(() => {
-          el.classList.remove('ring-2', 'ring-slate-900');
+          el.classList.remove('ring-2', 'ring-[#3B5BDB]', 'dark:ring-[#748FFC]');
         }, 1600);
       }
     }, 90);
@@ -121,9 +124,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
       className="relative min-h-0 flex-1 flex flex-col bg-[#FAFAF7] dark:bg-[#0B1020] overflow-y-auto overflow-x-hidden overscroll-contain studio-scroll lg:overflow-hidden"
     >
       {/* Underline Section Navigation Bar (scrolls on mobile, pinned on desktop) */}
-      <div className="lg:sticky lg:top-0 z-10 h-11 px-4 lg:px-5 bg-white dark:bg-[#121A2E] border-b border-[#E5E7EB] dark:border-[#243049] flex items-center justify-between gap-2 shrink-0">
+      <div className="lg:sticky lg:top-0 z-10 h-11 px-3 sm:px-4 lg:px-5 bg-white dark:bg-[#121A2E] border-b border-[#E5E7EB] dark:border-[#243049] flex items-center justify-between gap-2 shrink-0">
         <div
-          className="flex-1 min-w-0 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-4 overflow-x-auto h-full"
+          className="flex-1 min-w-0 flex items-center justify-between sm:justify-start gap-2 sm:gap-4 overflow-x-auto no-scrollbar h-full pr-1"
           role="tablist"
           aria-label="Resume editor sections"
         >
@@ -137,7 +140,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveSection(tab.id)}
-                className={`relative h-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 border-b-2 -mb-[1px] ${
+                className={`relative h-full text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 border-b-2 -mb-[1px] ${
                   isActive
                     ? 'border-[#3B5BDB] dark:border-[#748FFC] text-[#0F172A] dark:text-[#F1F5F9]'
                     : 'border-transparent text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -153,7 +156,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
                 )}
                 {count !== null && count > 0 && (
                   <span
-                    className={`text-[11px] font-mono tabular-nums ${
+                    className={`text-[10px] sm:text-[11px] font-mono tabular-nums ${
                       isActive
                         ? 'text-[#0F172A] dark:text-[#F1F5F9]'
                         : 'text-slate-400 dark:text-slate-500'
@@ -198,6 +201,20 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
               Editor populated from your uploaded resume. Review or customize any field below.
             </span>
           </div>
+        )}
+
+        {/* Live ATS Readiness Score Sidebar Widget */}
+        {onOpenAtsCheck && (
+          <SidebarAtsWidget
+            onOpenAtsCheck={onOpenAtsCheck}
+            onFocusSection={(sectionId) => {
+              setActiveSection('all');
+              window.setTimeout(() => {
+                const el = document.getElementById(sectionId);
+                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+          />
         )}
 
         <div

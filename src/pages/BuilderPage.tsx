@@ -20,7 +20,10 @@ import { ConfirmDialog } from '../components/resume/ConfirmDialog';
 import { ToastViewport } from '../components/resume/ToastViewport';
 import { ThemeToggle } from '../components/site/ThemeToggle';
 import { A4_WIDTH_PX, exportResumeToPdf } from '../lib/resume/pdf-export';
+import { useResumeAutosave } from '../lib/resume/use-resume-autosave';
+import { formatSavedTimestamp } from '../lib/resume/autosave';
 import {
+  Check,
   Download,
   RotateCcw,
   FilePlus2,
@@ -62,6 +65,8 @@ export default function BuilderPage() {
   const [focusSectionRequest, setFocusSectionRequest] =
     useState<FocusSectionRequest | null>(null);
 
+  const { saveStatus, lastSavedAt, flushSave } = useResumeAutosave();
+
   useEffect(() => {
     document.title = `Resume Builder | ${BRAND.name}`;
   }, []);
@@ -76,6 +81,7 @@ export default function BuilderPage() {
     const params = new URLSearchParams(search);
     const exampleSlug = params.get('example');
     const templateSlug = params.get('template');
+    const shouldOpenImport = params.get('import');
 
     if (exampleSlug) {
       const matchedPreset = READY_TO_USE_STARTER_RESUMES.find(
@@ -93,6 +99,10 @@ export default function BuilderPage() {
       if (matchedTpl) {
         setTemplate(matchedTpl.id as TemplateId);
       }
+    }
+
+    if (shouldOpenImport === '1' || shouldOpenImport === 'true') {
+      setIsImportOpen(true);
     }
   }, [search, loadStarterPreset, setTemplate]);
 
@@ -141,6 +151,7 @@ export default function BuilderPage() {
 
   const handleDownloadPdf = async () => {
     if (isExporting) return;
+    flushSave();
     if (!exportContainerRef.current) {
       addToast({
         type: 'error',
@@ -186,15 +197,37 @@ export default function BuilderPage() {
     >
       {/* CALM 3-ZONE TOP HEADER */}
       <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 bg-white/95 dark:bg-[#121A2E]/95 backdrop-blur-md border-b border-[#E5E7EB] dark:border-[#243049] flex items-center justify-between gap-4 lg:gap-8 shrink-0">
-        {/* Zone 1: Clean Brand Wordmark returning Home */}
-        <Link
-          to="/"
-          data-testid="builder-brand-home-link"
-          title={`Back to ${BRAND.name} Home`}
-          className="font-display text-[17px] font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#3B5BDB] dark:hover:text-[#748FFC] transition-colors whitespace-nowrap shrink-0"
-        >
-          {BRAND.name}
-        </Link>
+        {/* Zone 1: Clean Brand Wordmark returning Home + Calm Autosave Status */}
+        <div className="flex items-center gap-3 min-w-0 shrink-0">
+          <Link
+            to="/"
+            data-testid="builder-brand-home-link"
+            title={`Back to ${BRAND.name} Home`}
+            className="font-display text-[17px] font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] hover:text-[#3B5BDB] dark:hover:text-[#748FFC] transition-colors whitespace-nowrap shrink-0"
+          >
+            {BRAND.name}
+          </Link>
+
+          <span
+            data-testid="builder-autosave-status"
+            title="All changes are saved only in this browser"
+            className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1] whitespace-nowrap"
+          >
+            {saveStatus === 'saving' ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin text-[#3B5BDB] dark:text-[#748FFC]" />
+                <span>Saving…</span>
+              </>
+            ) : saveStatus === 'error' ? (
+              <span className="text-[#E03131] dark:text-[#FF6B6B]">Save error</span>
+            ) : (
+              <>
+                <Check className="w-3 h-3 text-[#12B886] dark:text-[#38D9A9]" />
+                <span>{formatSavedTimestamp(lastSavedAt)}</span>
+              </>
+            )}
+          </span>
+        </div>
 
         {/* Zone 2: Clean Workspace Navigation (Desktop) */}
         <nav
@@ -459,6 +492,7 @@ export default function BuilderPage() {
               onRequestSample={() => setConfirmMode('sample')}
               onRequestNew={() => setConfirmMode('new')}
               onCollapseSidebar={() => setIsEditorCollapsed(true)}
+              onOpenAtsCheck={() => handleSelectWorkspaceMode('ats')}
               focusSectionRequest={focusSectionRequest}
             />
           )}

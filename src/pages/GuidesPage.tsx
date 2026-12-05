@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from '../lib/router';
 import { SiteLayout } from '../components/site/SiteLayout';
 
@@ -99,56 +99,58 @@ export default function GuidesPage() {
       title="Resume & ATS Guides"
       description="Actionable guides on ATS resume formatting, achievement bullets, and choosing the right resume layout."
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-        <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#3B5BDB] dark:text-[#748FFC]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-12">
+        <header className="max-w-2xl space-y-3">
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#3B5BDB] dark:text-[#748FFC]">
             Career Playbook
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
             Resume &amp; ATS Guides
           </h1>
           <p className="text-sm sm:text-base text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
-            Practical, no-fluff guides on formatting, ATS parsing, and bullet
-            writing you can apply directly in the Builder.
+            Practical, editorial guides on formatting, ATS parsing, and outcome-driven
+            bullets you can apply directly inside the Builder.
           </p>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {RESUME_GUIDES.map((guide) => (
+        {/* Hairline Broadsheet Index */}
+        <div className="divide-y divide-[#E5E7EB] dark:divide-[#243049] border-y border-[#E5E7EB] dark:border-[#243049]">
+          {RESUME_GUIDES.map((guide, index) => (
             <article
               key={guide.slug}
-              className="rounded-2xl border border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] p-6 flex flex-col justify-between gap-5"
+              className="py-8 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-start group"
             >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[#3B5BDB] dark:text-[#748FFC]">
-                    {guide.category}
-                  </span>
-                  <span className="text-[#475569] dark:text-[#CBD5E1]">
-                    {guide.readingTime}
-                  </span>
-                </div>
-                <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="md:col-span-4 space-y-1">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#3B5BDB] dark:text-[#748FFC] tabular-nums">
+                  {String(index + 1).padStart(2, '0')} · {guide.category}
+                </p>
+                <p className="font-mono text-xs text-[#475569] dark:text-[#CBD5E1]">
+                  {guide.readingTime}
+                </p>
+              </div>
+
+              <div className="md:col-span-8 space-y-3">
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   <Link
                     to={`/guides/${guide.slug}`}
-                    className="hover:text-[#3B5BDB] dark:hover:text-[#748FFC] transition-colors"
+                    className="group-hover:text-[#3B5BDB] dark:group-hover:text-[#748FFC] transition-colors"
                   >
                     {guide.title}
                   </Link>
                 </h2>
-                <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
+                <p className="text-sm sm:text-base text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                   {guide.summary}
                 </p>
+                <div className="pt-1">
+                  <Link
+                    to={`/guides/${guide.slug}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B5BDB] dark:text-[#748FFC] hover:underline"
+                  >
+                    <span>Read full guide</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
-
-              <Link
-                to={`/guides/${guide.slug}`}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B5BDB] dark:text-[#748FFC] hover:underline pt-2 border-t border-[#E5E7EB] dark:border-[#243049]"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Read guide</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
             </article>
           ))}
         </div>

@@ -33,6 +33,7 @@ import {
 } from './import/resume-merger';
 import { isEndBeforeStart } from './import/date-normalizer';
 import { normalizeHexColor } from './color-utils';
+import type { AutosaveStatus } from './autosave';
 
 export interface ToastMessage {
   id: string;
@@ -45,11 +46,19 @@ interface ResumeStoreState {
   resume: ResumeData;
   hydrated: boolean;
   storageWarning: string | null;
+  saveStatus: AutosaveStatus;
+  lastSavedAt: number | null;
+  editSequence: number;
   toasts: ToastMessage[];
   recentlyImportedHighlight: boolean;
 
   // Lifecycle & Global actions
   hydrate: () => void;
+  setAutosaveMeta: (
+    status: AutosaveStatus,
+    savedAt?: number,
+    warning?: string | null
+  ) => void;
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
   loadSampleResume: () => void;
@@ -126,23 +135,51 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
   const persistAndSet = (updater: (prev: ResumeData) => ResumeData) => {
     const next = updater(get().resume);
     const saveResult = saveResumeToStorage(next);
-    set({
+    set((state) => ({
       resume: next,
+      editSequence: state.editSequence + 1,
+      saveStatus: saveResult.ok ? 'saved' : 'error',
+      lastSavedAt: saveResult.ok ? Date.now() : state.lastSavedAt,
       storageWarning: saveResult.ok ? null : saveResult.error || null,
-    });
+    }));
+  };
+
+  const queueAutosaveSet = (updater: (prev: ResumeData) => ResumeData) => {
+    const next = updater(get().resume);
+    set((state) => ({
+      resume: next,
+      editSequence: state.editSequence + 1,
+      saveStatus: 'saving',
+    }));
   };
 
   return {
     resume: structuredClone(SAMPLE_RESUME_DATA),
     hydrated: false,
     storageWarning: null,
+    saveStatus: 'saved',
+    lastSavedAt: null,
+    editSequence: 0,
     toasts: [],
     recentlyImportedHighlight: false,
 
     hydrate: () => {
       if (get().hydrated) return;
       const loaded = loadResumeFromStorage();
-      set({ resume: loaded, hydrated: true });
+      set({
+        resume: loaded,
+        hydrated: true,
+        saveStatus: 'saved',
+        lastSavedAt: Date.now(),
+      });
+    },
+
+    setAutosaveMeta: (status, savedAt, warning) => {
+      set((state) => ({
+        saveStatus: status,
+        lastSavedAt: savedAt !== undefined ? savedAt : state.lastSavedAt,
+        storageWarning: warning !== undefined ? warning : state.storageWarning,
+      }));
     },
 
     addToast: (toast) => {
@@ -169,8 +206,14 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       const sample = structuredClone(SAMPLE_RESUME_DATA);
       sample.selectedTemplate = currentTemplate;
       sample.accentColor = currentAccent;
-      saveResumeToStorage(sample);
-      set({ resume: sample, storageWarning: null });
+      const saveResult = saveResumeToStorage(sample);
+      set((state) => ({
+        resume: sample,
+        editSequence: state.editSequence + 1,
+        saveStatus: saveResult.ok ? 'saved' : 'error',
+        lastSavedAt: saveResult.ok ? Date.now() : state.lastSavedAt,
+        storageWarning: saveResult.ok ? null : saveResult.error || null,
+      }));
       get().addToast({
         type: 'success',
         title: 'Sample Resume Loaded',
@@ -186,8 +229,14 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       if (currentPhoto && !nextResume.personal.photo) {
         nextResume.personal.photo = currentPhoto;
       }
-      saveResumeToStorage(nextResume);
-      set({ resume: nextResume, storageWarning: null });
+      const saveResult = saveResumeToStorage(nextResume);
+      set((state) => ({
+        resume: nextResume,
+        editSequence: state.editSequence + 1,
+        saveStatus: saveResult.ok ? 'saved' : 'error',
+        lastSavedAt: saveResult.ok ? Date.now() : state.lastSavedAt,
+        storageWarning: saveResult.ok ? null : saveResult.error || null,
+      }));
       get().addToast({
         type: 'success',
         title: `Loaded ${preset.roleTitle}`,
@@ -198,8 +247,14 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     resetToBlankResume: () => {
       const { selectedTemplate, accentColor } = get().resume;
       const blank = createBlankResume(selectedTemplate, accentColor);
-      saveResumeToStorage(blank);
-      set({ resume: blank, storageWarning: null });
+      const saveResult = saveResumeToStorage(blank);
+      set((state) => ({
+        resume: blank,
+        editSequence: state.editSequence + 1,
+        saveStatus: saveResult.ok ? 'saved' : 'error',
+        lastSavedAt: saveResult.ok ? Date.now() : state.lastSavedAt,
+        storageWarning: saveResult.ok ? null : saveResult.error || null,
+      }));
       get().addToast({
         type: 'info',
         title: 'Started New Resume',
@@ -215,11 +270,14 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
           : applyReplaceResume(current, imported);
 
       const saveResult = saveResumeToStorage(nextResume);
-      set({
+      set((state) => ({
         resume: nextResume,
+        editSequence: state.editSequence + 1,
+        saveStatus: saveResult.ok ? 'saved' : 'error',
+        lastSavedAt: saveResult.ok ? Date.now() : state.lastSavedAt,
         storageWarning: saveResult.ok ? null : saveResult.error || null,
         recentlyImportedHighlight: true,
-      });
+      }));
 
       setTimeout(() => {
         set({ recentlyImportedHighlight: false });
@@ -253,7 +311,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     updatePersonal: (fields) => {
-      persistAndSet((prev) => ({
+      queueAutosaveSet((prev) => ({
         ...prev,
         personal: {
           ...prev.personal,
@@ -356,7 +414,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     setSummary: (summary) => {
-      persistAndSet((prev) => ({
+      queueAutosaveSet((prev) => ({
         ...prev,
         summary,
       }));
@@ -394,7 +452,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     updateExperience: (id, fields) => {
-      persistAndSet((prev) => ({
+      queueAutosaveSet((prev) => ({
         ...prev,
         experience: prev.experience.map((item) => {
           if (item.id !== id) return item;
@@ -454,7 +512,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     updateExperienceBullet: (expId, index, value) => {
-      persistAndSet((prev) => ({
+      queueAutosaveSet((prev) => ({
         ...prev,
         experience: prev.experience.map((item) => {
           if (item.id !== expId) return item;
@@ -543,7 +601,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     updateEducation: (id, fields) => {
-      persistAndSet((prev) => ({
+      queueAutosaveSet((prev) => ({
         ...prev,
         education: prev.education.map((item) => {
           if (item.id !== id) return item;
@@ -551,7 +609,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
           if (
             updated.startDate &&
             updated.endDate &&
-            updated.endDate < updated.startDate
+            isEndBeforeStart(updated.startDate, updated.endDate)
           ) {
             updated.endDate = updated.startDate;
           }

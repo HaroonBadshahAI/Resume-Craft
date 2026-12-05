@@ -3,7 +3,7 @@
 
 @layer base {
   :root {
-    --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-serif: 'Cormorant Garamond', Georgia, serif;
     --font-mono: 'JetBrains Mono', monospace;
@@ -62,6 +62,10 @@
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
 }
 
 /* Studio architectural dot-grid backdrop for the live A4 document preview stage */
@@ -75,6 +79,23 @@
   background-color: #0D1426;
   background-image: radial-gradient(#24324E 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+/* Precision editorial hairline drafting board for marketing specimen frames */
+.atelier-drafting-grid {
+  background-color: #0F172A;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .atelier-drafting-grid {
+  background-color: #060913;
+  background-image:
+    linear-gradient(to right, rgba(116, 143, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(116, 143, 252, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 /* Subtle refined scrollbars inside editor and preview scroll containers */

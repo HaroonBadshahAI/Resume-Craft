@@ -16,10 +16,20 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
 }) => {
   useEffect(() => {
     const pageTitle = title ? `${title} | ${BRAND.name}` : BRAND.metaDefaults.title;
+    const pageDesc = description || BRAND.metaDefaults.description;
     document.title = pageTitle;
+
     const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && description) {
-      metaDesc.setAttribute('content', description);
+    if (metaDesc) {
+      metaDesc.setAttribute('content', pageDesc);
+    }
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) {
+      ogTitle.setAttribute('content', pageTitle);
+    }
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) {
+      ogDesc.setAttribute('content', pageDesc);
     }
   }, [title, description]);
 

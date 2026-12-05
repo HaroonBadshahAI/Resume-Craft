@@ -272,7 +272,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                   aria-pressed={isSelected}
                   className={`h-9 rounded-lg flex items-center justify-center transition-transform cursor-pointer border ${
                     isSelected
-                      ? 'ring-2 ring-offset-2 ring-slate-900 border-slate-900/20 scale-[1.03]'
+                      ? 'ring-2 ring-offset-2 ring-[#0F172A] dark:ring-[#F1F5F9] dark:ring-offset-[#121A2E] border-slate-900/20 scale-[1.03]'
                       : 'border-black/10 hover:scale-[1.04]'
                   }`}
                   style={{ backgroundColor: color.hex }}

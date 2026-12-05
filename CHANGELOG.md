@@ -56,3 +56,30 @@
 - **`FaqSection` & Proof Strip:** Honest grounded facts (`TRUST_PROOF_STATS`), featured role starters (`READY_TO_USE_STARTER_RESUMES`), accessible `aria-expanded` FAQ accordion (`LANDING_FAQ_ITEMS`), and closing conversion CTA.
 - Added `src/components/site/landing/landing-data.test.ts` validating presets, overrides, ATS diagnostic contrast, and FAQ route integrity (**4/4** tests passing).
 
+## Three-Phase Verification & Complete Design Overhaul (2026-12-04)
+
+### Audit & Technical Fixes
+- **Dynamic Document Metadata (`src/components/site/SiteLayout.tsx`):** Synchronized `document.title`, `meta[name="description"]`, `og:title`, and `og:description` automatically on every client-side route navigation.
+- **Responsive Shared A4 Preview Engine (`src/components/resume/ScaledResumeSheet.tsx`):** Replaced duplicated `ResizeObserver` scaling logic in `HeroLivePreview` and fixed-width `794px` `<ResumeDocument />` containers across `/templates/:slug`, `/examples/:slug`, and `/preview` with one responsive `ScaledResumeSheet` viewport supporting dynamic page guides and zero mobile horizontal overflow.
+- **Deduplicated Template Controls (`src/components/site/TemplateBrowserBar.tsx`):** Consolidated duplicated category filter tabs and `CANONICAL_RESUME_SWATCHES` bars across the landing showcase and `/templates`.
+- **Deep-Link Import Support (`src/pages/BuilderPage.tsx`):** Added `?import=1` URL parameter handling so marketing CTAs open the PDF/Word/OCR import dialog directly inside the Builder.
+- **Hero Preset Parity & Dark-Mode Token Alignment:** Exposed all 5 `HERO_PREVIEW_PRESETS` (including Operations) inside `HeroLivePreview` and updated focus-ring and semantic severity contrast tokens in `ATSReadiness.tsx`, `DesignStudioPanel.tsx`, and `ResumeEditor.tsx`.
+
+### Architectural Print & Editorial Studio Overhaul
+- **Typography & Drafting Surfaces (`index.html`, `src/index.css`):** Upgraded site display typography to `Bricolage Grotesque` paired with `Plus Jakarta Sans` UI copy and `JetBrains Mono` numerical readouts, while keeping `Cormorant Garamond` intact inside formal resume PDF templates. Added `.atelier-drafting-grid` specimen trays so pure `#FFFFFF` A4 sheets contrast crisply in both light and dark modes.
+- **Landing & Global Chrome (`SiteNavbar`, `SiteFooter`, `HomePage`, `HeroLivePreview`, `BentoFeaturesSection`, `TemplateShowcaseSection`, `AtsSpotlightSection`, `FaqSection`):** Replaced repetitive boxed card stacks with hairline-divided editorial geometry, real scaled `<ScaledResumeSheet />` live specimens across all 10 templates and featured role starters, distinct architectural Bento feature cells, and a dark drafting closing band.
+- **Interior Pages (`TemplatesPage`, `TemplateDetailPage`, `ExamplesPage`, `ExampleDetailPage`, `PreviewPage`, `GuidesPage`, `GuideDetailPage`, `AboutPage`, `ContactPage`, `PrivacyPage`, `TermsPage`, `NotFoundPage`):** Replaced wireframe bars and generic bordered card stacks with real scaled live resume specimens, live accent testing on template detail pages, ATS score readouts on role examples, and crisp editorial broadsheet typography.
+
+## Master Build v2 · Phase 1 — Full Audit & Critical Fixes (2026-12-05)
+
+### Audit & Diagnostics
+- Completed full license, dependency, PDF output, SEO crawl, and responsive UI audit (`360px`, `768px`, `1440px` Light & Dark) in `AUDIT.md` with baseline captures stored under `/docs/screens/`.
+- Verified real exported PDF (`526 KB`, 1 page) embeds selectable WinAnsi text (`57` lines) + 4 clickable links via invisible text layer over a `html2canvas-pro` JPEG image stream; scheduled full vector PDF replacement for Phase 5.
+- Confirmed `curl` SSR/crawler check on `/templates` serves empty SPA shell (`robots.txt` / `sitemap.xml` / prerendering scheduled for Phase 8).
+
+### Critical Fixes Implemented
+- **Dependency & Config Hygiene (`package.json`, `vite.config.ts`):** Removed unused `@google/genai`, `express`, `dotenv`, and `@types/express` packages; migrated `vite.config.ts` from `__dirname` to `import.meta.dirname`.
+- **Automatic LocalStorage Autosave Hook (`src/lib/resume/autosave.ts`, `use-resume-autosave.ts`, `BuilderPage.tsx`, `store.ts`):** Implemented debounced (`1.2s`) + periodic (`5s`) + `beforeunload`/`pagehide` localStorage autosave with live `"Saved"` / `"Saving…"` status in the Builder header.
+- **Builder Sidebar ATS Readiness Widget (`src/components/resume/SidebarAtsWidget.tsx`, `ResumeEditor.tsx`):** Added live ATS Readiness Score card (`/100`, 4-pillar summary, next fix shortcut, Full ATS Check link) directly inside the Content editing sidebar.
+- **Education Date Validation & 360px Mobile Tab Fix (`store.ts`, `ResumeEditor.tsx`):** Updated `updateEducation()` to use `isEndBeforeStart()` for year-only end dates and tightened `360px` mobile section tab spacing to eliminate mid-word clipping.
+- **Unit Tests (`src/lib/resume/resume.test.ts`):** Added tests for `updateEducation`, `createAutosaveController`, and `jsPDF` + `pdfjs-dist` text/link extraction roundtrip.

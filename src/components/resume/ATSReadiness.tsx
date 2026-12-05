@@ -193,12 +193,12 @@ export const ATSReadiness: React.FC<ATSReadinessProps> = ({
             aria-expanded={isExpanded}
             data-testid={`ats-issue-toggle-${issue.id}`}
             onClick={() => toggleIssueDetail(issue.id)}
-            className="flex-1 min-w-0 flex items-start gap-2.5 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-md -m-1 p-1"
+            className="flex-1 min-w-0 flex items-start gap-2.5 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B5BDB] dark:focus-visible:ring-[#748FFC] rounded-md -m-1 p-1"
           >
             {isCritical ? (
-              <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <XCircle className="w-4 h-4 text-[#E03131] dark:text-[#FF6B6B] shrink-0 mt-0.5" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-[#F59F00] dark:text-[#FFC53D] shrink-0 mt-0.5" />
             )}
 
             <div className="flex-1 min-w-0">

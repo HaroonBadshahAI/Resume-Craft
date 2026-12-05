@@ -16,6 +16,7 @@ import {
   normalizeHexColor,
 } from './color-utils';
 import { useResumeStore } from './store';
+import { createAutosaveController } from './autosave';
 import {
   improveAchievementBullet,
   generateProfessionalSummary,
@@ -1096,3 +1097,76 @@ test('setTemplate preserves photoSettings.visible when cycling through Minimal t
 
   store.loadSampleResume();
 });
+
+test('updateEducation allows valid YYYY-MM startDate with year-only same-year endDate', () => {
+  const store = useResumeStore.getState();
+  store.loadSampleResume();
+  const eduId = store.resume.education[0].id;
+
+  store.updateEducation(eduId, { startDate: '2022-01', endDate: '2022' });
+  assert.equal(useResumeStore.getState().resume.education[0].endDate, '2022');
+
+  store.updateEducation(eduId, { startDate: '2022-06', endDate: '2021-12' });
+  assert.equal(useResumeStore.getState().resume.education[0].endDate, '2022-06');
+
+  store.loadSampleResume();
+});
+
+test('createAutosaveController debounces rapid edits, flushes on demand, and reports storage errors', async () => {
+  let saveCalls = 0;
+  let lastStatus = '';
+  let shouldFail = false;
+
+  const controller = createAutosaveController({
+    debounceMs: 35,
+    intervalMs: 5000,
+    persist: () => {
+      saveCalls += 1;
+      if (shouldFail) {
+        return { ok: false, error: 'Quota exceeded' };
+      }
+      return { ok: true };
+    },
+    onStatusChange: (status) => {
+      lastStatus = status;
+    },
+  });
+
+  controller.schedule(SAMPLE_RESUME_DATA);
+  controller.schedule(SAMPLE_RESUME_DATA);
+  assert.equal(controller.isDirty(), true);
+  assert.equal(lastStatus, 'saving');
+  assert.equal(saveCalls, 0);
+
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(saveCalls, 1);
+  assert.equal(controller.isDirty(), false);
+  assert.equal(lastStatus, 'saved');
+
+  shouldFail = true;
+  controller.schedule(SAMPLE_RESUME_DATA);
+  const flushResult = controller.flush();
+  assert.equal(flushResult, false);
+  assert.equal(lastStatus, 'error');
+  assert.equal(controller.isDirty(), true);
+  controller.dispose();
+});
+
+test('PDF export invisible text overlay + link metadata remain parseable by pdfjs-dist', async () => {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(12);
+  doc.text('Elena Rostova', 18, 22, { renderingMode: 'invisible' });
+  doc.text('Engagement Manager', 18, 30, { renderingMode: 'invisible' });
+  doc.text('elena@rostova.io', 18, 38, { renderingMode: 'invisible' });
+  doc.link(18, 34, 40, 6, { url: 'mailto:elena@rostova.io' });
+
+  const buffer = doc.output('arraybuffer');
+  const extracted = await extractTextFromPdfBuffer(buffer, 'Elena_Rostova_Resume.pdf');
+
+  assert.equal(extracted.success, true);
+  assert.ok(extracted.rawText.includes('Elena Rostova'));
+  assert.ok(extracted.rawText.includes('Engagement Manager'));
+  assert.ok(extracted.extractedLinks.includes('mailto:elena@rostova.io'));
+});
+

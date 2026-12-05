@@ -1,93 +1,108 @@
-# ResumeCraft Codebase Audit (`AUDIT.md`)
+# ResumeCraft Codebase & UX Audit (`AUDIT.md`)
 
-**Date:** 2026-12-04  
-**Scope:** Full technical & UX audit of the existing ResumeCraft application before expanding into the complete multi-page, static-first, 100% free website.
-
----
-
-## 1. Current Architecture Inventory
-
-### 1.1 Tech Stack & Dependencies (`package.json`)
-- **Framework & Build:** React `19.0.1`, Vite `8.3.0`, TypeScript `7.0.2`, Tailwind CSS `v4.3.3` (`@tailwindcss/vite`).
-- **State Management:** Zustand `5.1.0` (`src/lib/resume/store.ts`) persisted in browser `localStorage` (`resumecraft_state_v1` in `src/lib/resume/storage.ts`).
-- **UI & Motion:** `lucide-react` `0.546.0`, `motion` `12.23.24` (installed, minimal usage in Builder so far).
-- **Document Export & Import:**
-  - Export: `html2canvas-pro` `2.6.3` + `jspdf` `4.2.1` (dynamically imported inside `exportResumeToPdf()`).
-  - Import: `pdfjs-dist` `6.5.438`, `tesseract.js` `7.0.0` (with local `eng.traineddata`), `mammoth` `1.13.0`, `jszip` `3.10.2`, `date-fns` `4.4.0`.
-- **Unused Legacy Dependencies in `package.json`:**
-  - `@google/genai`, `express`, `@types/express`, and `dotenv` are listed in `package.json` despite zero server code and zero AI runtime calls. Should be removed during dependency cleanup so the bundle and lockfile reflect the 100% client-side, zero-backend product model.
-
-### 1.2 Directory & File Overview
-- **Entry & Shell:** `index.html`, `src/main.tsx`, `src/index.css`, `src/App.tsx` (single-screen workspace shell, no URL router yet).
-- **Core State & Domain Logic (`src/lib/resume/`):**
-  - `types.ts`: Canonical `ResumeData` schema, `TEMPLATE_DEFINITIONS` (10 templates across `professional`, `modern`, `creative`), `ACCENT_COLORS` (12 presets), `DEFAULT_SECTION_ORDER`.
-  - `store.ts`: `useResumeStore` (CRUD for personal info, custom links, photo settings, summary, section order, experience, education, skills, languages, projects, certifications; sample/starter preset loaders; rule-based writing helpers).
-  - `storage.ts`: Versioned `localStorage` persistence (`resumecraft_state_v1`), `normalizeResumeData()`, canvas-based image resize/compression (`processUploadedPhoto`). Currently stores **1 active resume slot** (requested target: up to 3 local resumes + JSON backup export/import + clear data).
-  - `sample-data.ts`: Ayesha Khan default profile + `READY_TO_USE_STARTER_RESUMES` (5 role-tailored starters).
-  - `ats-score.ts`: Deterministic 4-pillar ATS scorer + Job Description keyword matcher + progressive Critical/Suggestion categorization with Fix targets.
-  - `writing-assistant.ts`: Rule-based summary generator, action-verb bullet improver, and role-based skill suggestions.
-  - `pdf-export.ts`: Off-screen unscaled A4 capture (`794×1123px`), page break slicing, invisible selectable text layer, and clickable link overlays.
-  - `color-utils.ts` & `social-links.ts`: WCAG contrast palette derivation and social platform detection.
-  - `import/`: Multi-format, zero-AI import pipeline (`pdf-extractor.ts`, `docx-extractor.ts`, `text-extractor.ts`, `resume-parser.ts`, `date-normalizer.ts`, `resume-merger.ts`, etc.) with 34 existing unit tests passing via `tsx --test`.
-- **Builder UI (`src/components/resume/`):**
-  - `editor/`: `ResumeEditor.tsx`, `PersonalSection.tsx`, `SummarySection.tsx`, `ExperienceSection.tsx`, `EducationSection.tsx`, `SkillsSection.tsx`, `LanguagesSection.tsx`, `ProjectsSection.tsx`, `CertificationsSection.tsx`.
-  - Workspace panels & modals: `DesignStudioPanel.tsx`, `ATSReadiness.tsx`, `ResumePreview.tsx`, `FullPreviewOverlay.tsx`, `ResumeDocument.tsx`, `TemplateGallery.tsx`, `TemplateMiniThumbnail.tsx`, `ImportResumeDialog.tsx`, `ImportReview.tsx`, `ImportDiagnosticsDrawer.tsx`, `PhotoUploader.tsx`, `AccentColorPicker.tsx`, `ConfirmDialog.tsx`, `ToastViewport.tsx`.
-  - Templates (`src/components/resume/templates/`): `ModernTemplate`, `ClassicTemplate`, `MinimalTemplate`, `CreativeTemplate`, `ExecutiveTemplate`, `HarvardTemplate`, `TechTemplate`, `SwissTemplate`, `NordicTemplate`, `MetroTemplate`, `ProfilePortrait`, and `shared/template-helpers.ts` + `shared/TemplatePrimitives.tsx`.
+**Audit Date:** 2026-12-05  
+**Scope:** Full technical, open-source license, PDF export, SEO, and visual UX audit against **Master Build Prompt v2** prior to executing Phases 2–9.
 
 ---
 
-## 2. Gap Analysis: Current App vs. Master Specification
+## 1. Stack & Free Open-Source License Audit
 
-| Area | Current State | Missing / Required Work |
-| --- | --- | --- |
-| **Routing & Pages** | Single-screen Builder only at `/` | Multi-route navigation: `/`, `/builder`, `/templates`, `/templates/:slug`, `/examples`, `/examples/:slug`, `/guides`, `/guides/:slug`, `/preview`, `/about`, `/contact`, `/privacy`, `/terms`, and branded `404`. |
-| **Brand & Design System** | Hardcoded `"ResumeCraft"` strings & light-only `#F8FAFC` / `#4F46E5` styles | Centralized `src/config/brand.ts`; Ink & Indigo CSS variables (`#3B5BDB`, `#12B886`, `#F59F00`, `#E03131`, `#FAFAF7`/`#0B1020`); dark/light/system theme toggle; marketing navbar + footer. |
-| **Landing & SEO Pages** | None (opens straight into Builder) | Conversion-focused `/` landing page (hero + interactive live preview, bento features, 10-template showcase, ATS showcase, FAQ, footer CTA) + filterable galleries + 5+ full career guides. |
-| **Local Privacy & Storage UX** | Single `resumecraft_state_v1` slot; no backup UI | Up to 3 local resume slots switcher in Builder; "Export backup (.json)", "Import backup", "Clear my data"; visible "Saved only on this device" trust badge. |
-| **Bundle Performance** | Single main JS chunk (`index-*.js`) is **1,008 KB** (500 KB+ Vite warning) | Route-level and modal-level code splitting (`React.lazy` / dynamic imports) so landing & content routes stay fast and lightweight. |
-| **Global CSS (`src/index.css`)** | `html, body, #root` locked to `height: 100dvh; overflow: hidden;` | Marketing/content pages need normal document scrolling while `/builder` retains an app-shell viewport height layout. |
+All active runtime and dev dependencies verified commercial-friendly and free-only (zero paid APIs, zero API keys, zero server/database requirements):
 
----
+| Package | Version | Role | License | Status / Action |
+| --- | --- | --- | --- | --- |
+| `react` / `react-dom` | `19.0.1` | UI rendering | MIT | Active |
+| `vite` / `@vitejs/plugin-react` | `8.3.0` / `6.1.1` | Build tooling | MIT | Active (`vite.config.ts` updated to `import.meta.dirname`) |
+| `tailwindcss` / `@tailwindcss/vite` | `4.3.3` | Utility styling | MIT | Active |
+| `typescript` | `7.0.2` | Type checking | Apache-2.0 | Active |
+| `zustand` | `5.1.0` | Client state store | MIT | Active |
+| `lucide-react` | `0.546.0` | UI icons | ISC | Active |
+| `motion` | `12.23.24` | Animations | MIT | Active |
+| `pdfjs-dist` | `6.5.438` | PDF parsing | Apache-2.0 | Active (moves to Web Worker in Phase 4) |
+| `tesseract.js` | `7.0.0` | Local OCR + `eng.traineddata` | Apache-2.0 | Active (moves to Web Worker in Phase 4) |
+| `mammoth` | `1.13.0` | DOCX HTML extraction | BSD-2-Clause | Active (moves to Web Worker in Phase 4) |
+| `jszip` | `3.10.2` | DOCX ZIP/XML fallback | MIT / GPLv3 dual | Active |
+| `date-fns` | `4.4.0` | Date utilities | MIT | Active |
+| `jspdf` | `4.2.1` | PDF output | MIT | Active (to be replaced/upgraded to vector text PDF in Phase 5) |
+| `html2canvas-pro` | `2.6.3` | DOM-to-canvas snapshot | MIT | Active now; slated for removal in Phase 5 vector PDF upgrade |
+| `clsx` / `tailwind-merge` | `2.1.1` / `3.7.0` | Class composition | MIT | Active |
+| `tsx` / `esbuild` | `4.21.0` / `0.25.0` | Node test runner & build | MIT | Dev-only |
+| **`@google/genai`, `express`, `dotenv`, `@types/express`** | — | Unused legacy server/AI deps | — | **Removed in Phase 1** (`0` imports anywhere in `src/`) |
 
-## 3. Bugs, Risks & Edge Cases Identified
-
-### Critical Builder Bugs (Fixed in Phase 1)
-1. **PDF Export Drops Right-Sidebar Background (`NordicTemplate`):**  
-   `src/lib/resume/pdf-export.ts` previously sampled pixel `(16 * scale, measuredHeight - 20)` as `leftEdgeColor` and always painted `fillRect(0, 0, sidebarWidthPx * scale, pageCanvas.height)`. On `NordicTemplate`, `[data-pdf-sidebar="true"]` sits on the **right** (`255px`), so page 2+ lost its tinted sidebar background completely.  
-   *Fix:* Read `[data-pdf-sidebar]` exact horizontal bounds (`leftPx`, `widthPx`) and computed `backgroundColor` relative to the document root so both left (`Modern`) and right (`Nordic`) sidebars render across every page.
-2. **PDF Multi-Page Slicing & Page 2+ Margin Crowding:**  
-   - Page 2+ painted `sourceY` at `destY = 0` with zero top breathing space, crowding headings/text against the top paper edge.
-   - `computePageSlices()` filtered out blocks taller than `pageHeight * 0.75` and only checked `[data-pdf-block]` on job/degree cards, not individual `<li>` bullets or `NordicTemplate` sidebar groups—risking mid-line horizontal text cuts inside tall job roles.
-   *Fix:* Export pure `computePageSlicesFromBounds()`, add clean continuation top/bottom margins for multi-page captures while keeping `visualTextLayer` Y coordinates aligned, add `data-pdf-block` to bullet `<li>` rows in `ResumeBulletList` and sidebar blocks in `NordicTemplate`, and support dynamic `pageCount` boundary guides in `ResumeDocument.tsx`.
-3. **PDF Text Layer Non-Latin1 Dropping & Missing Clickable Links:**  
-   - `normalizePdfTextEncoding()` turned all codepoints outside `\x20-\xFF` into spaces, stripping accented Latin-Extended letters (`Ł`, `Š`, `Č`) and currency signs (`€`, `₹`).
-   - `TemplatePrimitives.tsx` rendered emails/URLs as `<span>` instead of `<a href>`, so `collectVisualTextRunsAndLinks()` found 0 links and exported PDFs had no clickable mailto/web links.
-   *Fix:* Normalize Unicode `NFKD` + Latin-Extended ASCII folding + `EUR`/`INR` currency mapping before WinAnsi filtering, and render contact links as `<a href>` with `pointer-events-none` on the sheet so preview clicks don't navigate away while exported PDFs embed real clickable links.
-4. **Template Switching Permanently Hides User Photo (`src/lib/resume/store.ts`):**  
-   `setTemplate()` forced `photoSettings.visible = template === 'minimal' ? false : prev.photoSettings.visible`, so cycling past `Minimal ATS` (e.g., in `FullPreviewOverlay` or `DesignStudioPanel`) permanently erased `photoSettings.visible` when returning to `Modern` or `Executive`.  
-   *Fix:* Preserve `prev.photoSettings.visible` across template switches so users never lose photo visibility when browsing templates.
-5. **Template Parity & Overflow Issues Across 10 Templates:**  
-   - `HarvardTemplate`, `TechTemplate`, `SwissTemplate`, `NordicTemplate`, and `MetroTemplate` lacked `whitespace-pre-line` on `summary`, collapsing multi-paragraph summaries.
-   - `CreativeTemplate`, `TechTemplate`, `SwissTemplate`, `NordicTemplate`, and `MetroTemplate` fabricated placeholder titles (`"Creative Professional"`, `"Software & Systems Engineer"`, etc.) when `personal.jobTitle` was empty.
-   - Long project URLs/headings across templates risked pushing flex/grid columns past `794px` without `min-w-0` / `break-all` / `flex-wrap`.
-
-### Performance, Crawler & Hygiene Risks (Addressed in Phases 2–9)
-- **Large Initial JS Chunk:** `npm run build` outputs `dist/assets/index-*.js` at **1,008.70 KB** (295 KB gzip) because all Builder panels, templates, and modals load eagerly.
-- **Zero Git Repository:** `.git` is not initialized in the workspace directory, so phase progress will be logged cleanly in `CHANGELOG.md` and `AUDIT.md` (with commit messages noted if git is initialized later).
-- **Crawler HTML Visibility (Section 4 Analysis):**
-  - `index.html` currently renders an empty `<div id="root"></div>` with client-side JS hydration only. Search crawlers or social scrapers that do not execute client JS see zero body content and generic `/` metadata on deep routes.
-  - **Least-Invasive SSG/Prerender Proposal for Vite 8:** Keep Vite 8's fast static SPA build (`vite build`), add a small post-build Node/React prerender script (`vite build --ssr src/entry-server.tsx` or `react-dom/server` `renderToString` + per-route head metadata injection) that emits static pre-rendered `dist/<route>/index.html` snapshots for `/`, `/templates`, `/templates/:slug`, `/examples`, `/examples/:slug`, `/guides`, `/guides/:slug`, `/about`, `/contact`, `/privacy`, `/terms`, and `/builder`—zero backend required, 100% Vercel static compatible, and hydrates cleanly via `ReactDOM.hydrateRoot`.
+### Missing Free Stack Tools Needed for Phases 2–9
+- `@radix-ui/*` primitives (`dialog`, `tabs`, `dropdown-menu`, `tooltip`) for accessible UI components (Phase 2).
+- `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` for smooth keyboard + pointer drag-and-drop (Phase 3).
+- `docx` for real Word `.docx` resume export (Phase 5).
+- `@react-pdf/renderer` (or true vector print-CSS PDF) to eliminate rasterized `html2canvas` PDF screenshots (Phase 5).
+- `libphonenumber-js`, `lz-string`, `react-i18next`, `i18next`, `qrcode` (or pure SVG QR encoder), `@playwright/test` / `vitest` as needed (Phases 4–9).
 
 ---
 
-## 4. Phased Delivery Plan
+## 2. PDF Export & Text-Extraction Check (Real Browser Verification)
 
-1. **Phase 1 (Current):** Complete `AUDIT.md`, fix Builder PDF export (sidebars, multi-page padding, clickable links, Latin-Extended text layer), multi-page guides, template-switch photo state preservation, and 10-template parity/overflow fixes; add unit tests & verify live.
-2. **Phase 2:** Centralize `src/config/brand.ts`, implement Ink & Indigo theme tokens + dark/light system switcher, relax global `html/body` scroll rules for multi-page layout, and configure route structure (`/` landing + `/builder` + route scaffolding).
-3. **Phase 3:** Build the Landing Page (`/`) with live interactive preview, bento features, 10-template showcase, ATS highlight, trust metrics, and FAQ.
-4. **Phase 4:** Build Templates (`/templates`, `/templates/:slug`) and Examples (`/examples`, `/examples/:slug`) pages with live previews and one-click "Use this template/example" handoff into `/builder`.
-5. **Phase 5:** Build Guides (`/guides`, `/guides/:slug` with 5+ deep guides), standalone `/preview`, `/about`, `/contact`, `/privacy`, `/terms`, and `404` pages.
-6. **Phase 6:** Add 3-slot local resume switcher, JSON backup export/import, "Clear my data", device-only privacy badge, and expanded role/action-verb/summary helpers inside `/builder`.
-7. **Phase 7:** Add route-specific SEO tags, Open Graph/Twitter meta, JSON-LD structured data, `sitemap.xml`, `robots.txt`, and static HTML prerendering.
-8. **Phase 8:** Route/modal code splitting, Lighthouse-style performance & WCAG AA contrast audit, keyboard navigation & ARIA polish.
-9. **Phase 9:** Final end-to-end verification across desktop & mobile viewports, cleanup, and launch readiness summary.
+Verified by clicking `[data-testid="download-pdf-button"]` on `/builder` in headless Chromium (`1440×900`) and inspecting the downloaded `Ayesha_Khan_Resume.pdf`:
+
+- **File Size:** `525,987 bytes` (~526 KB for a 1-page resume).
+- **Content Stream Inspection:** `/Subtype /Image` is present (`CONTAINS_IMAGE_STREAM: true`) — the visual resume page is currently a **2× JPEG raster screenshot** generated by `html2canvas-pro`.
+- **Bundle Bloat Observed:** `jspdf` pulls `html2canvas` (`199.4 kB`) alongside `html2canvas-pro` (`218.45 kB`) = **417.85 kB** of rasterizers in `dist/assets/`.
+- **Selectable Text Overlay Check (`pdfjs-dist`):**
+  - `extractTextFromPdfBuffer()` returned `success: true`, `pageCount: 1`, `lines: 57`, plus all 4 clickable links (`mailto:ayesha.khan@example.com`, `tel:+971501234567`, `https://linkedin.com/in/ayesha-khan-demo`, `https://ayeshakhan.marketing/`).
+  - **Root Defect Remaining for Phase 5:** While the invisible Helvetica overlay makes basic Latin resumes ATS-extractable today, **non-Latin scripts (Arabic, Cyrillic, CJK, Devanagari) are stripped to spaces** by `normalizePdfTextEncoding()`, and zooming into the visual page shows rasterized JPEG glyphs rather than crisp vector fonts. **Phase 5 Plan:** Replace `html2canvas-pro` + JPEG rasterization with real vector PDF output (`@react-pdf/renderer` / native print-CSS), cutting single-page PDF weight below ~80 KB and supporting true crisp vector text copy & Unicode.
+
+---
+
+## 3. SEO & Crawler HTML Check
+
+Verified with `curl -sS http://localhost:3000/templates`:
+- Every route currently serves the bare SPA shell `<div id="root"></div>` with the static homepage `<title>ResumeCraft — Free, Private ATS Resume Builder</title>`.
+- `public/robots.txt` and `public/sitemap.xml` do **not exist yet** (`public/` directory missing).
+- Schema.org JSON-LD (`WebApplication`, `FAQPage`, `Article`, `BreadcrumbList`) is **not embedded yet**.
+- **Phase 8 Plan:** Add static HTML prerendering during `vite build`, generate route-specific `title`/`description`/OG/`canonical` meta in each prerendered `dist/<route>/index.html`, and ship `sitemap.xml`, `robots.txt`, and `manifest.webmanifest`.
+
+---
+
+## 4. UI / UX Problems List (Visual Audit + Code Inspection)
+
+Baseline screenshots captured across `360×844`, `768×1024`, and `1440×900` (Light & Dark) in `/docs/screens/`:
+- `/docs/screens/audit-home-1440-light.png`
+- `/docs/screens/audit-home-1440-dark.png`
+- `/docs/screens/audit-home-360-light.png`
+- `/docs/screens/audit-builder-1440-light.png`
+- `/docs/screens/audit-builder-1440-dark.png`
+- `/docs/screens/audit-builder-768-light.png`
+- `/docs/screens/audit-builder-360-light.png`
+- `/docs/screens/audit-templates-1440-light.png`
+- `/docs/screens/audit-examples-1440-light.png`
+
+### Real Problems Identified
+1. **No Live ATS Readiness Score Widget in Editing Sidebar (`audit-builder-1440-light.png`):**  
+   When working in `Content`, users only see a small number (`100`) in the header nav bar and must switch completely away from the editor into `ATS Check` to see pillar progress or blockers. **Fixed in Phase 1** (`SidebarAtsWidget` in `ResumeEditor.tsx`).
+2. **No Visible Autosave Status / Periodic Debounced Save (`audit-builder-1440-light.png`, `store.ts`):**  
+   `store.ts` serialized the full resume JSON (including base64 profile photo) synchronously on every single keystroke, and displayed zero persistence feedback (`"Saved"` / `"Saving…"`). **Fixed in Phase 1** (`useResumeAutosave` + `autosave.ts` + header status indicator).
+3. **360px Mobile Section Tab Clipping (`audit-builder-360-light.png`):**  
+   On `360px`, the horizontal section bar (`All  Personal  Experience 2  Education 1  Skills 8  Projects 2`) chopped off `"Projects"` mid-word (`"Proje"`). **Fixed in Phase 1** (`ResumeEditor.tsx` responsive font sizing & gap adjustment).
+4. **Education Date Comparison Bug (`src/lib/resume/store.ts`):**  
+   `updateEducation()` used raw string inequality (`updated.endDate < updated.startDate`), causing valid year-only end dates like `startDate: "2022-01"`, `endDate: "2022"` to fail (`"2022" < "2022-01"`). **Fixed in Phase 1** (`isEndBeforeStart`).
+5. **Builder Architecture Gaps (Target Phases 3–5):**
+   - No 240px left section rail (`Personal`, `Summary`, `Experience`, etc. with completion dots, progress ring, hide/show eye toggle, drag reorder).
+   - No editable resume document title in the top bar, no Undo/Redo stack (`Ctrl+Z` / `Ctrl+Y`), no keyboard shortcut command palette (`Ctrl+K`) or `?` shortcut modal.
+   - Only 1 localStorage resume slot instead of up to 3 local resumes + `"Export backup (.json)"` / `"Import backup"` / `"Clear my data"` controls + onboarding starter dialog.
+   - No zoom presets (`Fit`, `75%`, `100%`, `125%`), one-click `"Fit to 1 page"`, quick template/color strip under preview, DOCX/TXT export, or Cover Letter mode.
+6. **Main-Thread Import Execution (Target Phase 4):**
+   - `pdfjs-dist`, `mammoth`, `jszip`, and `tesseract.js` run on the UI main thread (`setTimeout(..., 60)`), lacking Web Worker isolation, low-confidence cell highlighting, unassigned-text tray, split PDF-page-vs-form review screen, and 12+ fixture accuracy tests.
+7. **Content & Template Breadth Gaps (Target Phases 6–8):**
+   - Currently `10` templates (target `12`), `5` examples (target `16+`), `3` guides (target `8`), no `/cover-letter` mode, no i18n/RTL selector, no PWA manifest/service worker.
+8. **Vite Build Chunks & Config (Target Phase 1 + Phase 9):**
+   - `pdf.worker.min-*.mjs` (`1.33 MB`) and `pdf-*.js` (`500.13 kB`) trigger large chunk warnings; `vite.config.ts` used CommonJS `__dirname` (fixed in Phase 1).
+
+---
+
+## 5. Phase 1 Fixes Completed
+
+- Removed unused legacy server/AI packages (`@google/genai`, `express`, `dotenv`, `@types/express`) from `package.json`.
+- Replaced `__dirname` with `import.meta.dirname` in `vite.config.ts` to eliminate Vite 8 ESM loader warnings.
+- Added `src/lib/resume/autosave.ts` + `src/lib/resume/use-resume-autosave.ts` (debounced `1.2s` + `5s` interval + `beforeunload`/`pagehide`/`visibilitychange` flush) and `"Saved HH:MM"` / `"Saving…"` indicator in `BuilderPage.tsx`.
+- Added live `SidebarAtsWidget` inside `ResumeEditor.tsx` displaying score (`/100`), rating label, 4-pillar summary, actionable next-fix shortcut, and one-click `"Full ATS Check"`.
+- Fixed `updateEducation` date validation in `src/lib/resume/store.ts` to use `isEndBeforeStart`.
+- Fixed `360px` mobile section tab clipping in `ResumeEditor.tsx`.
+- Added unit tests covering `updateEducation`, `createAutosaveController`, and `jsPDF` + `pdfjs-dist` text/link roundtrip verification.
