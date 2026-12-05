@@ -509,13 +509,19 @@ test('Resume Merger preserves existing non-empty fields on merge and avoids dupl
   assert.equal(replaced.selectedTemplate, 'executive');
 });
 
-test('All 10 professional, modern, and creative templates and 5 ready-to-use starters normalize and score 100% ATS readiness', () => {
-  assert.equal(TEMPLATE_DEFINITIONS.length, 10);
+test('All 24 professional, modern, and creative templates and 5 ready-to-use starters normalize and score 100% ATS readiness', () => {
+  assert.equal(TEMPLATE_DEFINITIONS.length, 24);
   const categories = new Set(TEMPLATE_DEFINITIONS.map((t) => t.category));
   assert.deepEqual(
     Array.from(categories).sort(),
     ['creative', 'modern', 'professional']
   );
+  for (const cat of ['professional', 'modern', 'creative'] as const) {
+    assert.equal(
+      TEMPLATE_DEFINITIONS.filter((t) => t.category === cat).length,
+      8
+    );
+  }
 
   for (const tpl of TEMPLATE_DEFINITIONS) {
     const normalized = normalizeResumeData({
@@ -523,6 +529,8 @@ test('All 10 professional, modern, and creative templates and 5 ready-to-use sta
       selectedTemplate: tpl.id,
     });
     assert.equal(normalized.selectedTemplate, tpl.id);
+    const ats = calculateATSScore(normalized);
+    assert.equal(ats.totalScore, 100);
   }
 
   assert.equal(READY_TO_USE_STARTER_RESUMES.length, 5);

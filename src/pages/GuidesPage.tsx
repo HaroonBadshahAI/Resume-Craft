@@ -86,7 +86,7 @@ export const RESUME_GUIDES: GuideArticle[] = [
         bullets: [
           'Harvard Ivy and Minimal ATS turn off profile photos by default for conservative screening standards.',
           'Tech Minimal highlights technical stacks prominently above engineering experience.',
-          'You can preview all 10 layouts on your existing resume data in one click inside the Builder.',
+          'You can preview all 24 layouts on your existing resume data in one click inside the Builder.',
         ],
       },
     ],

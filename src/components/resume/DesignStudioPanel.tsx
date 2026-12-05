@@ -64,11 +64,10 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
   onCollapseSidebar,
   onOpenFullGalleryModal,
 }) => {
-  const selectedTemplate = useResumeStore((s) => s.resume.selectedTemplate);
-  const accentColor = useResumeStore((s) => s.resume.accentColor);
-  const sectionOrder = useResumeStore(
-    (s) => s.resume.sectionOrder || DEFAULT_SECTION_ORDER
-  );
+  const resume = useResumeStore((s) => s.resume);
+  const selectedTemplate = resume.selectedTemplate;
+  const accentColor = resume.accentColor;
+  const sectionOrder = resume.sectionOrder || DEFAULT_SECTION_ORDER;
   const setTemplate = useResumeStore((s) => s.setTemplate);
   const setAccentColor = useResumeStore((s) => s.setAccentColor);
   const reorderSections = useResumeStore((s) => s.reorderSections);
@@ -391,7 +390,7 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch">
             {filteredTemplates.map((tpl) => {
               const isSelected = selectedTemplate === tpl.id;
               return (
@@ -401,25 +400,26 @@ export const DesignStudioPanel: React.FC<DesignStudioPanelProps> = ({
                   data-testid={`template-card-${tpl.id}`}
                   aria-pressed={isSelected}
                   onClick={() => setTemplate(tpl.id as TemplateId)}
-                  className={`text-left rounded-xl border p-3 flex flex-col gap-2.5 transition-colors cursor-pointer ${
+                  className={`group h-full text-left rounded-xl border p-2.5 flex flex-col justify-between gap-2.5 transition-colors cursor-pointer ${
                     isSelected
                       ? 'border-[#3B5BDB] dark:border-[#748FFC] bg-[#F3F4F0]/70 dark:bg-[#18223A] ring-1 ring-[#3B5BDB] dark:ring-[#748FFC]'
-                      : 'border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] hover:border-slate-400 dark:hover:border-slate-500'
+                      : 'border-[#E5E7EB] dark:border-[#243049] bg-white dark:bg-[#121A2E] hover:border-[#3B5BDB]/60 dark:hover:border-[#748FFC]/60'
                   }`}
                 >
                   <TemplateMiniThumbnail
                     id={tpl.id}
                     accentColor={accentColor}
+                    previewData={resume}
                     compact
                   />
 
-                  <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0 px-0.5 pt-0.5">
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                         {tpl.name}
                       </div>
                       <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5 truncate">
-                        {tpl.badge} · {tpl.tagline}
+                        {tpl.badge} · {tpl.category}
                       </div>
                     </div>
 

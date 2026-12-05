@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { BRAND } from '../../../config/brand';
 import { Link } from '../../../lib/router';
+import { TEMPLATE_DEFINITIONS } from '../../../lib/resume/types';
 
 const INITIAL_SECTIONS = [
   { id: 'experience', label: 'Work Experience' },
@@ -70,7 +71,7 @@ export const BentoFeaturesSection: React.FC = () => {
                 <span>01 / STRUCTURE &amp; ORDERING</span>
               </div>
               <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                Live A4 preview with reorderable sections across all 10 templates
+                Live A4 preview with reorderable sections across all {TEMPLATE_DEFINITIONS.length} templates
               </h3>
               <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                 Move Experience, Education, or Projects into the lead slot once and every

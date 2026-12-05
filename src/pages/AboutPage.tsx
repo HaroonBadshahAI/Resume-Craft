@@ -9,7 +9,7 @@ const PRINCIPLES = [
     number: '01',
     title: 'Zero accounts or paywalled exports',
     description:
-      'All 10 layouts, multi-page vector PDF downloads, PDF/DOCX import, and rule-based ATS diagnostics unlock immediately with no sign-up walls or watermarks.',
+      'All 24 layouts, multi-page vector PDF downloads, PDF/DOCX import, and rule-based ATS diagnostics unlock immediately with no sign-up walls or watermarks.',
   },
   {
     number: '02',

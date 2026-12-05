@@ -4,6 +4,7 @@ import { ArrowRight, Check, FileUp } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { Link } from '../lib/router';
 import { READY_TO_USE_STARTER_RESUMES } from '../lib/resume/sample-data';
+import { TEMPLATE_DEFINITIONS } from '../lib/resume/types';
 import { ScaledResumeSheet } from '../components/resume/ScaledResumeSheet';
 import { SiteLayout } from '../components/site/SiteLayout';
 import { HeroLivePreview } from '../components/site/landing/HeroLivePreview';
@@ -43,8 +44,8 @@ export default function HomePage() {
 
               <p className="text-base sm:text-lg text-[#475569] dark:text-[#CBD5E1] leading-relaxed max-w-xl">
                 Write cleanly in your browser or import an existing PDF or Word file in
-                seconds. Switch across 10 layouts, inspect real-time ATS checks, and export
-                a searchable A4 PDF with zero paywalls.
+                seconds. Switch across {TEMPLATE_DEFINITIONS.length} layouts, inspect
+                real-time ATS checks, and export a searchable A4 PDF with zero paywalls.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -62,7 +63,7 @@ export default function HomePage() {
                   data-testid="hero-browse-templates"
                   className={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-5' })}
                 >
-                  <span>Browse 10 Templates</span>
+                  <span>Browse {TEMPLATE_DEFINITIONS.length} Templates</span>
                 </Link>
 
                 <Link

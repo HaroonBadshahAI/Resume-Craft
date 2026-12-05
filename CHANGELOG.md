@@ -103,3 +103,26 @@
 - **Site & Builder Adoption:** Removed the decorative colored dot next to the navbar wordmark (`SiteNavbar.tsx`), wired `ConfirmDialog.tsx` to Radix `Modal` + `Button`, refactored `ToastViewport.tsx` to `ToastContainer`/`ToastItem`, upgraded `TemplateBrowserBar.tsx` to keyboard-accessible Radix `Tabs`, and adopted `SectionHeader`, `buttonVariants`, and `EmptyState` across `HomePage.tsx`, `TemplatesPage.tsx`, `ExamplesPage.tsx`, `SiteFooter.tsx`, `ExperienceSection.tsx`, and `EducationSection.tsx`.
 - **Verification:** Passed **54/54** `node:test` specs (including `src/components/ui/ui.test.ts` validating variants and `THIRD_PARTY_LICENSES.md` package parity), `vite build`, `tsc --noEmit`, and headless Chromium inspection across `1440px` and `360px` Light/Dark modes with `0` console errors.
 
+## Template Suite Expansion — 15 Templates (2026-12-05)
+
+### Five New Commercial-Grade Templates
+- Expanded `TemplateId` and `TEMPLATE_DEFINITIONS` (`src/lib/resume/types.ts`) from **10** to **15** templates balanced evenly across **5 Professional**, **5 Modern**, and **5 Creative** layouts:
+  1. **Monarch Executive (`monarch`)**: Monogram initials emblem (`getInitials`) or portrait, double-ruled letterhead, left-accented Executive Mandate summary ribbon, 3-column Core Competencies grid, and reverse-chronological career rows.
+  2. **Berlin Chronology (`berlin`)**: Dedicated left chronological date/location rail paired with a continuous timeline spine and milestone dots, plus a clean bottom skills/languages/credentials grid.
+  3. **Vanguard Split (`vanguard`)**: Full-width tinted masthead banner with stacked contact border column and an asymmetric 65/35 two-column layout featuring 5-dot language ratings and competence chips.
+  4. **Atelier Editorial (`atelier`)**: Magazine serif masthead (`var(--font-serif)`), pull-quote summary, inverted dark `Contact Dossier` card, and numbered career entries (`01.`, `02.`).
+  5. **Prism Modular (`prism`)**: Accent top ribbon, tinted modular header card, hairline bento experience/education/project cards, and adaptive single/two-column grids.
+- Registered all 5 templates in `ResumeDocument.tsx`, created bespoke miniature wireframe thumbnails in `TemplateMiniThumbnail.tsx`, added `monarch` and `berlin` to `SINGLE_COLUMN_ATS_TEMPLATES` in `ats-score.ts`, and updated template counts across brand metadata and marketing pages.
+
+## Template Suite Expansion to 24 Layouts & Live Preview Cards (2026-12-05)
+
+### Nine Additional Commercial Layouts (8 Professional · 8 Modern · 8 Creative)
+- Added 9 new templates to `TemplateId`, `TEMPLATE_DEFINITIONS`, and `ResumeDocument.tsx`:
+  - **Professional:** `Prestige Right-Rail` (`prestige`), `Horizon Banner` (`horizon`), `Meridian Corporate` (`meridian`, ATS single-column).
+  - **Modern:** `Engage Ribbon` (`engage`, ATS single-column with subtle contour lines), `Apex Enterprise` (`apex`), `Nova Framed` (`nova`, ATS single-column hairline modules).
+  - **Creative:** `Obsidian Rail` (`obsidian`), `Verve Bold Rail` (`verve`), `Noir Obsidian` (`noir`, full-bleed dark portfolio canvas).
+- Upgraded `TemplateMiniThumbnail.tsx` (`DesignStudioPanel.tsx` & `TemplateGallery.tsx`) from abstract wireframes to real memoized `ScaledResumeSheet` live preview cards reflecting the active resume content and accent color.
+- Rebalanced `TemplatesPage.tsx`, `TemplateShowcaseSection.tsx`, and `TemplateGallery.tsx` to clean 4-column grids (`8` per category = zero orphan cards across All, Professional, Modern, and Creative tabs) with uniform card heights and fixed preview frame ratios.
+
+
+

@@ -8,7 +8,21 @@ export type TemplateId =
   | 'tech'
   | 'swiss'
   | 'nordic'
-  | 'metro';
+  | 'metro'
+  | 'monarch'
+  | 'berlin'
+  | 'vanguard'
+  | 'atelier'
+  | 'prism'
+  | 'prestige'
+  | 'horizon'
+  | 'meridian'
+  | 'engage'
+  | 'apex'
+  | 'nova'
+  | 'obsidian'
+  | 'verve'
+  | 'noir';
 
 export type TemplateCategory = 'professional' | 'modern' | 'creative';
 
@@ -383,5 +397,159 @@ export const TEMPLATE_DEFINITIONS: TemplateMetadata[] = [
     supportsPhotoByDefault: true,
     recommendedShape: 'rounded',
     badge: 'Agency & Creative',
+  },
+  {
+    id: 'monarch',
+    name: 'Monarch Executive',
+    category: 'professional',
+    tagline: 'Monogram letterhead & boardroom competency grid',
+    description:
+      'Executive-suite letterhead with an architectural monogram emblem, left-accented mandate summary, structured competency matrix, and crisp chronological career rows.',
+    supportsPhotoByDefault: false,
+    recommendedShape: 'square',
+    badge: 'VP & Executive',
+  },
+  {
+    id: 'berlin',
+    name: 'Berlin Chronology',
+    category: 'modern',
+    tagline: 'Dedicated left date-rail & milestone timeline',
+    description:
+      'European precision layout dedicating a structured left gutter to tenure dates and locations along a clean timeline spine for rapid 6-second recruiter scanning.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'circle',
+    badge: 'Timeline Pro',
+  },
+  {
+    id: 'vanguard',
+    name: 'Vanguard Split',
+    category: 'modern',
+    tagline: 'Tinted masthead banner & asymmetric 65/35 grid',
+    description:
+      'Combines an airy tinted top masthead with an asymmetric two-column body housing bordered experience cards on the left and proficiency-rated skills on the right.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'circle',
+    badge: 'Product & SaaS',
+  },
+  {
+    id: 'atelier',
+    name: 'Atelier Editorial',
+    category: 'creative',
+    tagline: 'Serif broadsheet masthead & inverted dossier card',
+    description:
+      'Editorial magazine typography pairing an oversized serif title with a dark inverted contact dossier card, numbered career entries, and clean two-column modules.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'Editorial Lead',
+  },
+  {
+    id: 'prism',
+    name: 'Prism Modular',
+    category: 'creative',
+    tagline: 'Accent ribbon header & structured bento cards',
+    description:
+      'Startup-ready modular layout framing career achievements, project cards, and core competencies inside balanced hairline cards with high ATS readability.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'Startup & Growth',
+  },
+  {
+    id: 'prestige',
+    name: 'Prestige Right-Rail',
+    category: 'professional',
+    tagline: 'White experience left & dark slate right rail',
+    description:
+      'Places experience and education front-and-center on a crisp white canvas while housing contact info, core skills, and languages in a dark right rail.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'square',
+    badge: 'Executive Split',
+  },
+  {
+    id: 'horizon',
+    name: 'Horizon Banner',
+    category: 'professional',
+    tagline: 'Solid accent masthead & tinted left column',
+    description:
+      'Combines a full-bleed accent banner with right-aligned portrait, a softly tinted left summary and skills rail, and a clean experience column.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'Corporate Split',
+  },
+  {
+    id: 'meridian',
+    name: 'Meridian Corporate',
+    category: 'professional',
+    tagline: 'Architectural dark header & clean single-column',
+    description:
+      'Dark slate corporate masthead over an airy single-column ATS body with hairline dividers, crisp date alignment, and zero visual noise.',
+    supportsPhotoByDefault: false,
+    recommendedShape: 'square',
+    badge: 'ATS Executive',
+  },
+  {
+    id: 'engage',
+    name: 'Engage Ribbon',
+    category: 'modern',
+    tagline: 'Soft tinted section bars & 3-column skills',
+    description:
+      'Single-column parser-safe structure accented with soft-tinted section ribbons, subtle corner contour curves, and a crisp 3-column skills grid.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'ATS Friendly',
+  },
+  {
+    id: 'apex',
+    name: 'Apex Enterprise',
+    category: 'modern',
+    tagline: 'Crisp left column & saturated accent right rail',
+    description:
+      'High-visibility two-column layout showcasing work history on white paper alongside a saturated accent right rail for summary, contact, and skills.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'Accent Right Rail',
+  },
+  {
+    id: 'nova',
+    name: 'Nova Framed',
+    category: 'modern',
+    tagline: 'Structured hairline modules in single-column flow',
+    description:
+      'Frames each resume section inside crisp 1px structural modules with clean vertical ATS reading order and a paired skills and languages footer.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'Structured ATS',
+  },
+  {
+    id: 'obsidian',
+    name: 'Obsidian Rail',
+    category: 'creative',
+    tagline: 'Deep charcoal left rail & subtle wave contours',
+    description:
+      'Bold dark left sidebar with accent-lit headings and skill chips paired against a crisp white experience column with subtle linework.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'circle',
+    badge: 'High Contrast',
+  },
+  {
+    id: 'verve',
+    name: 'Verve Bold Rail',
+    category: 'creative',
+    tagline: 'Full-bleed color sidebar & visual proficiency bars',
+    description:
+      'Saturated accent left rail pairing summary, contact details, and clean skill bars with crisp reverse-chronological achievements on white.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'circle',
+    badge: 'Studio Portfolio',
+  },
+  {
+    id: 'noir',
+    name: 'Noir Obsidian',
+    category: 'creative',
+    tagline: 'Full-page dark obsidian sheet for portfolio sharing',
+    description:
+      'Distinctive full-bleed dark slate resume sheet with luminous accent headings and two-column balance crafted for digital and portfolio sharing.',
+    supportsPhotoByDefault: true,
+    recommendedShape: 'rounded',
+    badge: 'Dark Canvas',
   },
 ];

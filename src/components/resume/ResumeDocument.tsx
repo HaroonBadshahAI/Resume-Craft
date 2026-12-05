@@ -11,6 +11,20 @@ import { TechTemplate } from './templates/TechTemplate';
 import { SwissTemplate } from './templates/SwissTemplate';
 import { NordicTemplate } from './templates/NordicTemplate';
 import { MetroTemplate } from './templates/MetroTemplate';
+import { MonarchTemplate } from './templates/MonarchTemplate';
+import { BerlinTemplate } from './templates/BerlinTemplate';
+import { VanguardTemplate } from './templates/VanguardTemplate';
+import { AtelierTemplate } from './templates/AtelierTemplate';
+import { PrismTemplate } from './templates/PrismTemplate';
+import { PrestigeTemplate } from './templates/PrestigeTemplate';
+import { HorizonTemplate } from './templates/HorizonTemplate';
+import { MeridianTemplate } from './templates/MeridianTemplate';
+import { EngageTemplate } from './templates/EngageTemplate';
+import { ApexTemplate } from './templates/ApexTemplate';
+import { NovaTemplate } from './templates/NovaTemplate';
+import { ObsidianTemplate } from './templates/ObsidianTemplate';
+import { VerveTemplate } from './templates/VerveTemplate';
+import { NoirTemplate } from './templates/NoirTemplate';
 
 interface ResumeDocumentProps {
   data: ResumeData;
@@ -47,6 +61,34 @@ export const ResumeDocument = forwardRef<HTMLDivElement, ResumeDocumentProps>(
           return <NordicTemplate data={data} />;
         case 'metro':
           return <MetroTemplate data={data} />;
+        case 'monarch':
+          return <MonarchTemplate data={data} />;
+        case 'berlin':
+          return <BerlinTemplate data={data} />;
+        case 'vanguard':
+          return <VanguardTemplate data={data} />;
+        case 'atelier':
+          return <AtelierTemplate data={data} />;
+        case 'prism':
+          return <PrismTemplate data={data} />;
+        case 'prestige':
+          return <PrestigeTemplate data={data} />;
+        case 'horizon':
+          return <HorizonTemplate data={data} />;
+        case 'meridian':
+          return <MeridianTemplate data={data} />;
+        case 'engage':
+          return <EngageTemplate data={data} />;
+        case 'apex':
+          return <ApexTemplate data={data} />;
+        case 'nova':
+          return <NovaTemplate data={data} />;
+        case 'obsidian':
+          return <ObsidianTemplate data={data} />;
+        case 'verve':
+          return <VerveTemplate data={data} />;
+        case 'noir':
+          return <NoirTemplate data={data} />;
         default:
           return <ModernTemplate data={data} />;
       }

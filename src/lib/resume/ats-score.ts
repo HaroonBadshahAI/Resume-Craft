@@ -111,6 +111,11 @@ const SINGLE_COLUMN_ATS_TEMPLATES = new Set([
   'executive',
   'tech',
   'swiss',
+  'monarch',
+  'berlin',
+  'meridian',
+  'engage',
+  'nova',
 ]);
 
 const JD_STOPWORDS = new Set([

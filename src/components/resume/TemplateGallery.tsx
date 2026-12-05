@@ -21,8 +21,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   isOpen,
   onClose,
 }) => {
-  const selectedTemplate = useResumeStore((s) => s.resume.selectedTemplate);
-  const accentColor = useResumeStore((s) => s.resume.accentColor);
+  const resume = useResumeStore((s) => s.resume);
+  const selectedTemplate = resume.selectedTemplate;
+  const accentColor = resume.accentColor;
   const setTemplate = useResumeStore((s) => s.setTemplate);
   const loadStarterPreset = useResumeStore((s) => s.loadStarterPreset);
   const addToast = useResumeStore((s) => s.addToast);
@@ -111,7 +112,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               Resume Templates &amp; Industry Starters
             </h2>
             <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
-              Switch between 10 Professional, Modern, and Creative layouts anytime — or load a role-tailored starter resume.
+              Switch between {TEMPLATE_DEFINITIONS.length} Professional, Modern, and Creative layouts anytime — or load a role-tailored starter resume.
             </p>
           </div>
           <button
@@ -166,7 +167,7 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
         <div className="p-6 overflow-y-auto studio-scroll space-y-8 min-h-0 flex-1">
           {/* Templates Grid */}
           {activeFilter !== 'starters' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
               {filteredTemplates.map((tpl) => {
                 const isSelected = selectedTemplate === tpl.id;
                 return (
@@ -174,28 +175,30 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
                     key={tpl.id}
                     data-testid={`template-card-${tpl.id}`}
                     onClick={() => handleSelect(tpl.id, tpl.name)}
-                    className={`group rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all duration-150 cursor-pointer ${
+                    className={`group h-full rounded-xl border p-3.5 flex flex-col justify-between gap-3.5 transition-all duration-150 cursor-pointer ${
                       isSelected
                         ? 'border-[#3B5BDB] dark:border-[#748FFC] bg-[#F3F4F0]/60 dark:bg-[#18223A] ring-1 ring-[#3B5BDB] dark:ring-[#748FFC]'
-                        : 'border-[#E5E7EB] dark:border-[#243049] hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-[#121A2E] hover:-translate-y-0.5'
+                        : 'border-[#E5E7EB] dark:border-[#243049] hover:border-[#3B5BDB]/60 dark:hover:border-[#748FFC]/60 bg-white dark:bg-[#121A2E] hover:-translate-y-0.5'
                     }`}
                   >
-                    <div className="space-y-3.5">
+                    <div className="space-y-3">
                       <TemplateMiniThumbnail
                         id={tpl.id}
                         accentColor={accentColor}
+                        previewData={resume}
                       />
 
-                      <div>
-                        <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                            {tpl.name}
-                          </h3>
-                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
-                            {tpl.badge}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                          <span className="font-mono uppercase tracking-wider font-semibold text-[#3B5BDB] dark:text-[#748FFC] truncate">
+                            {tpl.category}
                           </span>
+                          <span className="truncate">{tpl.badge}</span>
                         </div>
-                        <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1 leading-relaxed">
+                        <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                          {tpl.name}
+                        </h3>
+                        <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed line-clamp-2 min-h-[2.4rem]">
                           {tpl.description}
                         </p>
                       </div>

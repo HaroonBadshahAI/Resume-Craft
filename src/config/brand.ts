@@ -26,7 +26,7 @@ export const BRAND = {
   metaDefaults: {
     title: 'ResumeCraft — Free, Private ATS Resume Builder',
     description:
-      'Build a recruiter-tested, ATS-friendly resume in minutes. 10 templates, live A4 preview, smart PDF/DOCX import, and instant vector PDF export. No signup. No watermark. 100% free.',
+      'Build a recruiter-tested, ATS-friendly resume in minutes. 24 templates, live A4 preview, smart PDF/DOCX import, and instant vector PDF export. No signup. No watermark. 100% free.',
   },
   navLinks: [
     { label: 'Templates', to: '/templates' },

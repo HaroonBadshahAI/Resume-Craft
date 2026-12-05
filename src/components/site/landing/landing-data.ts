@@ -84,9 +84,9 @@ export interface TrustProofStat {
 
 export const TRUST_PROOF_STATS: TrustProofStat[] = [
   {
-    value: '10',
+    value: '24',
     label: 'Recruiter-tested templates',
-    detail: 'Single-column ATS classics, two-column splits, and Swiss grid layouts.',
+    detail: 'Single-column ATS classics, timeline chronologies, editorial broadsheets, and modular grids.',
   },
   {
     value: '5',
@@ -122,7 +122,7 @@ export const HOW_IT_WORKS_STEPS: WorkflowStep[] = [
     number: '02',
     title: 'Tune layout, sections, and ATS checks',
     description:
-      'Switch across 10 templates, reorder sections, customize accent colors, and fix Critical vs. Suggestion ATS checks against your target job post.',
+      'Switch across 24 templates, reorder sections, customize accent colors, and fix Critical vs. Suggestion ATS checks against your target job post.',
   },
   {
     number: '03',
@@ -196,7 +196,7 @@ export const LANDING_FAQ_ITEMS: LandingFaqItem[] = [
     id: 'really-free',
     question: 'Is ResumeCraft actually 100% free with no watermarks or limits?',
     answer:
-      'Yes. All 10 resume templates, unlimited A4 PDF downloads, ATS diagnostics, rule-based writing suggestions, and PDF/Word imports are free without creating an account or entering a card.',
+      'Yes. All 24 resume templates, unlimited A4 PDF downloads, ATS diagnostics, rule-based writing suggestions, and PDF/Word imports are free without creating an account or entering a card.',
   },
   {
     id: 'privacy-storage',
@@ -230,8 +230,8 @@ export const LANDING_FAQ_ITEMS: LandingFaqItem[] = [
     id: 'switch-templates',
     question: 'Will switching templates erase my text or portrait photo?',
     answer:
-      'No. Your content, section order, accent color, and uploaded photo settings are preserved independently of the selected layout so you can compare all 10 designs freely.',
-    linkLabel: 'Browse all 10 templates',
+      'No. Your content, section order, accent color, and uploaded photo settings are preserved independently of the selected layout so you can compare all 24 designs freely.',
+    linkLabel: 'Browse all 24 templates',
     linkTo: '/templates',
   },
 ];
